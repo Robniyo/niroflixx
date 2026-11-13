@@ -134,7 +134,7 @@ export default function NewsDetailPage() {
                   {article.summary}
                 </p>
               )}
-              <div className="news-content" dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(article.content || '') }} />
+              <div className="news-content prose prose-sm max-w-none text-secondary-600" dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(article.content || '') }} />
             </div>
           </div>
 
