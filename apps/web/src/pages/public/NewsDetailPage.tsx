@@ -64,6 +64,7 @@ export default function NewsDetailPage() {
           box-sizing: border-box;
         }
         .news-desc-wrap { overflow: hidden; }
+        
         .news-float-img {
           float: left;
           margin: 0 20px 12px 0;
@@ -89,8 +90,18 @@ export default function NewsDetailPage() {
             margin: 0 0 16px 0;
           }
         }
-        .news-content { min-width: 0; word-wrap: break-word; overflow-wrap: anywhere; }
-        .news-content p, .news-content ul, .news-content ol, .news-content h1, .news-content h2, .news-content h3, .news-content h4, .news-content blockquote, .news-content pre { max-width: 100%; word-wrap: break-word; overflow-wrap: anywhere; word-break: break-word; }
+        .news-content {
+          min-width: 0;
+          word-wrap: break-word;
+          overflow-wrap: anywhere;
+          white-space: pre-line; /* <--- IYI NI YO YONGEWEHO KURI IZI NKURU ZA KERA */
+        }
+        .news-content p, .news-content ul, .news-content ol, .news-content h1, .news-content h2, .news-content h3, .news-content h4, .news-content blockquote, .news-content pre {
+          max-width: 100%;
+          word-wrap: break-word;
+          overflow-wrap: anywhere;
+          word-break: break-word;
+        }
         .news-content a { word-break: break-all; color: #2563EB; text-decoration: underline; }
         .news-content img { max-width: 100%; height: auto; }
       `}</style>
@@ -134,28 +145,7 @@ export default function NewsDetailPage() {
                   {article.summary}
                 </p>
               )}
-              <div className="news-content prose prose-sm max-w-none text-secondary-600" dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(article.content || '') }} />
-            </div>
-          </div>
-
-          {/* MONETAG ADS - 2 ADS */}
-          <div className="my-8 space-y-6">
-            {/* Ad 1: In-Page Push */}
-            <div className="flex justify-center w-full">
-               <script 
-                 dangerouslySetInnerHTML={{ 
-                   __html: `(function(s){s.dataset.zone='12178377',s.src='https://nap5k.com/tag.min.js'})([document.documentElement, document.body].filter(Boolean).pop().appendChild(document.createElement('script')))` 
-                 }} 
-               />
-            </div>
-            
-            {/* Ad 2: Vignette */}
-            <div className="flex justify-center w-full">
-               <script 
-                 dangerouslySetInnerHTML={{ 
-                   __html: `(function(s){s.dataset.zone='12178379',s.src='https://n6wxm.com/vignette.min.js'})([document.documentElement, document.body].filter(Boolean).pop().appendChild(document.createElement('script')))` 
-                 }} 
-               />
+              <div className="news-content prose prose-sm max-w-none" dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(article.content || '') }} />
             </div>
           </div>
 
