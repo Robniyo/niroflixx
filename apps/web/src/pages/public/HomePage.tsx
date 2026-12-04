@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Search, MapPin, GraduationCap, ArrowRight, ChevronDown, Briefcase, Calendar } from 'lucide-react';
+import { Search, MapPin, GraduationCap, ArrowRight, ChevronDown } from 'lucide-react';
 
 import FeaturedCourses from '@/features/home/FeaturedCourses';
 import FeaturedOpportunities from '@/features/home/FeaturedOpportunities';
@@ -9,7 +9,6 @@ import Partners from '@/features/home/Partners';
 import CTASection from '@/features/home/CTASection';
 import Newsletter from '@/features/home/Newsletter';
 import AdBanner from '@/components/ui/AdBanner';
-import WelcomeGuide from '@/components/ui/WelcomeGuide';
 import LearningCategories from '@/features/home/LearningCategories';
 
 export default function HomePage() {
@@ -18,7 +17,6 @@ export default function HomePage() {
 
   return (
     <div className="bg-secondary-50/30">
-      
       {/* 1. HERO SECTION (Search First) */}
       <section className="bg-gradient-to-b from-primary-50 to-white pt-16 pb-12 px-4 border-b border-secondary-100">
         <div className="max-w-4xl mx-auto text-center">
@@ -86,7 +84,7 @@ export default function HomePage() {
 
         <LearningCategories />
 
-        {/* FEATURED OPPORTUNITIES - Amakarita menshi */}
+        {/* FEATURED OPPORTUNITIES - Amakarita menshi (nka 6) */}
         <section>
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-4 sm:mb-6 gap-2">
             <div>
