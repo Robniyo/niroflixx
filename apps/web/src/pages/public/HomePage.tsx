@@ -8,8 +8,6 @@ import Testimonials from '@/features/home/Testimonials';
 import Partners from '@/features/home/Partners';
 import CTASection from '@/features/home/CTASection';
 import Newsletter from '@/features/home/Newsletter';
-import AdBanner from '@/components/ui/AdBanner';
-import LearningCategories from '@/features/home/LearningCategories';
 
 export default function HomePage() {
   const [searchQuery, setSearchQuery] = useState('');
@@ -82,8 +80,6 @@ export default function HomePage() {
           </div>
         </section>
 
-        <LearningCategories />
-
         {/* FEATURED OPPORTUNITIES - Amakarita menshi (nka 6) */}
         <section>
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-4 sm:mb-6 gap-2">
@@ -97,8 +93,6 @@ export default function HomePage() {
           </div>
           <FeaturedOpportunities />
         </section>
-
-        <AdBanner position="between_content" />
 
         {/* ACADEMY - Iboneka gusa niba hari amasomo */}
         <section>
