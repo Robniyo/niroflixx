@@ -1,17 +1,23 @@
 import { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { Briefcase, ArrowLeft, Calendar, MapPin, Globe, Users, Youtube, MessageCircle } from 'lucide-react';
+import { 
+  Briefcase, ArrowLeft, Calendar, MapPin, Globe, Users, 
+  Youtube, MessageCircle, Bookmark, Share2, X, CheckCircle,
+  Wallet, ExternalLink
+} from 'lucide-react';
 import api from '@/services/api';
 import Button from '@/components/ui/Button';
-import ApplyModal from '@/components/ui/ApplyModal';
 import DOMPurify from 'dompurify';
+import toast from 'react-hot-toast';
 
 export default function OpportunityDetailPage() {
   const { id } = useParams();
   const [opp, setOpp] = useState<any>(null);
   const [loading, setLoading] = useState(true);
-  const [showApply, setShowApply] = useState(false);
   const [imageZoomed, setImageZoomed] = useState(false);
+  const [showAssistanceModal, setShowAssistanceModal] = useState(false);
+  const [paymentForm, setPaymentForm] = useState({ phoneNumber: '', provider: 'MTN_MOMO_RWA' });
+  const [submittingPayment, setSubmittingPayment] = useState(false);
 
   useEffect(() => {
     if (!id) return;
@@ -45,62 +51,49 @@ export default function OpportunityDetailPage() {
     ? { text: 'Closing Soon', color: 'bg-yellow-100 text-yellow-700' }
     : null;
 
+  const handleAssistancePayment = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSubmittingPayment(true);
+    try {
+      // Tuzahindura iyi kuri PawaPay nyuma
+      await api.post('/payments/initiate', {
+        resourceId: opp.id,
+        phoneNumber: paymentForm.phoneNumber,
+        amount: 200, // $200 mu RWF (tuzahindura nyuma)
+        provider: paymentForm.provider,
+      });
+      toast.success('Payment initiated! Check your phone for the prompt.');
+      setShowAssistanceModal(false);
+    } catch (error) {
+      toast.error('Failed to initiate payment');
+    } finally {
+      setSubmittingPayment(false);
+    }
+  };
+
+  const handleShare = () => {
+    if (navigator.share) {
+      navigator.share({
+        title: opp.title,
+        url: window.location.href,
+      }).catch(() => {});
+    } else {
+      navigator.clipboard.writeText(window.location.href);
+      toast.success('Link copied!');
+    }
+  };
+
   return (
     <div className="pt-32 pb-16 bg-secondary-50/30">
       <style>{`
-        .opp-page-wrap {
-          width: 100%;
-          max-width: 896px;
-          margin: 0 auto;
-          padding: 0 16px;
-          box-sizing: border-box;
-        }
-        .opp-card {
-          background: white;
-          border-radius: 16px;
-          border: 1px solid #E2E8F0;
-          padding: 24px;
-          box-sizing: border-box;
-          width: 100%;
-          max-width: 100%;
-        }
+        .opp-page-wrap { width: 100%; max-width: 896px; margin: 0 auto; padding: 0 16px; box-sizing: border-box; }
+        .opp-card { background: white; border-radius: 16px; border: 1px solid #E2E8F0; padding: 24px; box-sizing: border-box; width: 100%; max-width: 100%; }
         .opp-desc-wrap { overflow: hidden; }
-        .opp-float-img {
-          float: left;
-          margin: 0 20px 12px 0;
-          width: 220px;
-          max-width: 45%;
-          display: block;
-          padding: 0;
-          border: none;
-          background: none;
-          cursor: zoom-in;
-        }
-        .opp-float-img img {
-          width: 100%;
-          height: auto;
-          display: block;
-          border-radius: 8px;
-        }
-        @media (max-width: 640px) {
-          .opp-float-img {
-            float: none;
-            width: 100%;
-            max-width: 100%;
-            margin: 0 0 16px 0;
-          }
-        }
-        .opp-content {
-          min-width: 0;
-          word-wrap: break-word;
-          overflow-wrap: anywhere;
-        }
-        .opp-content p, .opp-content ul, .opp-content ol, .opp-content h1, .opp-content h2, .opp-content h3, .opp-content h4, .opp-content blockquote, .opp-content pre {
-          max-width: 100%;
-          word-wrap: break-word;
-          overflow-wrap: anywhere;
-          word-break: break-word;
-        }
+        .opp-float-img { float: left; margin: 0 20px 12px 0; width: 220px; max-width: 45%; display: block; padding: 0; border: none; background: none; cursor: zoom-in; }
+        .opp-float-img img { width: 100%; height: auto; display: block; border-radius: 8px; }
+        @media (max-width: 640px) { .opp-float-img { float: none; width: 100%; max-width: 100%; margin: 0 0 16px 0; } }
+        .opp-content { min-width: 0; word-wrap: break-word; overflow-wrap: anywhere; }
+        .opp-content p, .opp-content ul, .opp-content ol, .opp-content h1, .opp-content h2, .opp-content h3, .opp-content h4, .opp-content blockquote, .opp-content pre { max-width: 100%; word-wrap: break-word; overflow-wrap: anywhere; word-break: break-word; }
         .opp-content a { word-break: break-all; color: #2563EB; text-decoration: underline; }
         .opp-content img { max-width: 100%; height: auto; }
         .opp-content table { width: 100%; table-layout: fixed; }
@@ -154,7 +147,6 @@ export default function OpportunityDetailPage() {
             )}
           </div>
 
-          {/* SOCIAL LINKS (Zitandukanye kandi zifite amabara) */}
           <div className="mb-8 p-4 bg-white border border-secondary-100 rounded-xl shadow-sm">
             <h3 className="text-sm font-bold text-secondary-900 mb-3 uppercase tracking-wider">Join our Community</h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -199,7 +191,6 @@ export default function OpportunityDetailPage() {
             </div>
           )}
 
-          {/* YOUTUBE VIDEO LINK (Iyo ihari gusa) */}
           {opp.youtubeLink && (
             <div className="mt-8 p-4 bg-red-50 border border-red-100 rounded-xl flex items-start gap-3">
                <div className="w-10 h-10 bg-red-600 rounded-full flex items-center justify-center flex-shrink-0">
@@ -215,30 +206,93 @@ export default function OpportunityDetailPage() {
             </div>
           )}
 
+          {/* ACTION BUTTONS */}
           <div className="mt-8 pt-8 border-t border-secondary-100 flex flex-wrap gap-3" style={{ clear: 'both' }}>
-            {opp.officialLink && (
-              <a href={opp.officialLink} target="_blank" rel="noopener noreferrer">
-                <Button rightIcon={<Globe className="w-4 h-4" />}>Official Website</Button>
-              </a>
+            {!isClosed && (
+              <>
+                <Button 
+                  onClick={() => setShowAssistanceModal(true)} 
+                  className="flex-1 sm:flex-none"
+                  rightIcon={<Wallet className="w-4 h-4" />}
+                >
+                  Apply with Assistance ($200)
+                </Button>
+                {opp.officialLink && (
+                  <a href={opp.officialLink} target="_blank" rel="noopener noreferrer" className="flex-1 sm:flex-none">
+                    <Button variant="outline" className="w-full" rightIcon={<ExternalLink className="w-4 h-4" />}>
+                      Apply with Link
+                    </Button>
+                  </a>
+                )}
+              </>
             )}
-            {!isClosed ? (
-              <Button variant="outline" onClick={() => setShowApply(true)}>
-                Apply Now
-              </Button>
-            ) : (
+            {isClosed && (
               <span className="text-sm text-red-600 font-medium py-2 px-4 bg-red-50 rounded-lg">This opportunity is closed</span>
             )}
+            <button onClick={handleShare} className="p-3 bg-secondary-100 text-secondary-600 rounded-xl hover:bg-secondary-200 transition-colors">
+              <Share2 className="w-5 h-5" />
+            </button>
+            <button className="p-3 bg-secondary-100 text-secondary-600 rounded-xl hover:bg-secondary-200 transition-colors">
+              <Bookmark className="w-5 h-5" />
+            </button>
           </div>
         </div>
       </div>
 
+      {/* Image Zoom Modal */}
       {imageZoomed && opp.coverImage && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4" onClick={() => setImageZoomed(false)}>
           <img src={opp.coverImage} alt={opp.title} className="max-w-full max-h-full object-contain cursor-zoom-out" />
         </div>
       )}
 
-      <ApplyModal isOpen={showApply} onClose={() => setShowApply(false)} opportunityTitle={opp.title} opportunityId={opp.id} />
+      {/* Apply with Assistance Modal */}
+      {showAssistanceModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={() => setShowAssistanceModal(false)} />
+          <div className="relative bg-white rounded-2xl shadow-2xl w-full max-w-md p-6 animate-scale-in">
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-lg font-bold text-secondary-900">Apply with Assistance</h3>
+              <button onClick={() => setShowAssistanceModal(false)} className="p-1.5 hover:bg-secondary-50 rounded-lg">
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <p className="text-sm text-secondary-500 mb-6">Our team will help you with your application for <strong>{opp.title}</strong>.</p>
+            <form onSubmit={handleAssistancePayment} className="space-y-4">
+              <div>
+                <label className="block text-sm font-medium mb-1">Phone Number (for payment)</label>
+                <input 
+                  type="tel" 
+                  required 
+                  value={paymentForm.phoneNumber} 
+                  onChange={e => setPaymentForm({ ...paymentForm, phoneNumber: e.target.value })} 
+                  className="w-full px-4 py-2.5 bg-secondary-50 border rounded-lg text-sm" 
+                  placeholder="e.g. 0781123456"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium mb-1">Payment Provider</label>
+                <select 
+                  value={paymentForm.provider} 
+                  onChange={e => setPaymentForm({ ...paymentForm, provider: e.target.value })}
+                  className="w-full px-4 py-2.5 bg-secondary-50 border rounded-lg text-sm"
+                >
+                  <option value="MTN_MOMO_RWA">MTN Mobile Money</option>
+                  <option value="AIRTEL_RWA">Airtel Money</option>
+                </select>
+              </div>
+              <div className="bg-secondary-50 p-4 rounded-xl text-center">
+                <p className="text-sm text-secondary-500 mb-1">Total Amount</p>
+                <p className="text-2xl font-bold text-primary-600">$200.00</p>
+                <p className="text-xs text-secondary-400 mt-1">≈ 250,000 RWF</p>
+              </div>
+              <Button type="submit" className="w-full" isLoading={submittingPayment}>
+                Pay & Submit Application
+              </Button>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
