@@ -51,15 +51,17 @@ export default function OpportunityDetailPage() {
     ? { text: 'Closing Soon', color: 'bg-yellow-100 text-yellow-700' }
     : null;
 
+  // HANO: Reba niba assistancePrice ihari kandi > 0
+  const hasAssistance = opp.assistancePrice && opp.assistancePrice > 0;
+
   const handleAssistancePayment = async (e: React.FormEvent) => {
     e.preventDefault();
     setSubmittingPayment(true);
     try {
-      // Tuzahindura iyi kuri PawaPay nyuma
       await api.post('/payments/initiate', {
         resourceId: opp.id,
         phoneNumber: paymentForm.phoneNumber,
-        amount: 200, // $200 mu RWF (tuzahindura nyuma)
+        amount: opp.assistancePrice, // <--- Koresha assistancePrice
         provider: paymentForm.provider,
       });
       toast.success('Payment initiated! Check your phone for the prompt.');
@@ -206,17 +208,22 @@ export default function OpportunityDetailPage() {
             </div>
           )}
 
-          {/* ACTION BUTTONS */}
+          {/* ACTION BUTTONS - Hano ni ho tugomba guhindura */}
           <div className="mt-8 pt-8 border-t border-secondary-100 flex flex-wrap gap-3" style={{ clear: 'both' }}>
             {!isClosed && (
               <>
-                <Button 
-                  onClick={() => setShowAssistanceModal(true)} 
-                  className="flex-1 sm:flex-none"
-                  rightIcon={<Wallet className="w-4 h-4" />}
-                >
-                  Apply with Assistance ($200)
-                </Button>
+                {/* Buto ya "Apply with Assistance" iboneke GUSA niba assistancePrice > 0 */}
+                {hasAssistance && (
+                  <Button 
+                    onClick={() => setShowAssistanceModal(true)} 
+                    className="flex-1 sm:flex-none"
+                    rightIcon={<Wallet className="w-4 h-4" />}
+                  >
+                    Apply with Assistance (${opp.assistancePrice})
+                  </Button>
+                )}
+                
+                {/* Buto ya "Apply with Link" iboneke GUSA niba officialLink ihari */}
                 {opp.officialLink && (
                   <a href={opp.officialLink} target="_blank" rel="noopener noreferrer" className="flex-1 sm:flex-none">
                     <Button variant="outline" className="w-full" rightIcon={<ExternalLink className="w-4 h-4" />}>
@@ -239,15 +246,14 @@ export default function OpportunityDetailPage() {
         </div>
       </div>
 
-      {/* Image Zoom Modal */}
       {imageZoomed && opp.coverImage && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4" onClick={() => setImageZoomed(false)}>
           <img src={opp.coverImage} alt={opp.title} className="max-w-full max-h-full object-contain cursor-zoom-out" />
         </div>
       )}
 
-      {/* Apply with Assistance Modal */}
-      {showAssistanceModal && (
+      {/* Apply with Assistance Modal - Iyi iboneke GUSA niba assistancePrice > 0 */}
+      {showAssistanceModal && hasAssistance && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={() => setShowAssistanceModal(false)} />
           <div className="relative bg-white rounded-2xl shadow-2xl w-full max-w-md p-6 animate-scale-in">
@@ -283,8 +289,7 @@ export default function OpportunityDetailPage() {
               </div>
               <div className="bg-secondary-50 p-4 rounded-xl text-center">
                 <p className="text-sm text-secondary-500 mb-1">Total Amount</p>
-                <p className="text-2xl font-bold text-primary-600">$200.00</p>
-                <p className="text-xs text-secondary-400 mt-1">≈ 250,000 RWF</p>
+                <p className="text-2xl font-bold text-primary-600">${opp.assistancePrice}</p>
               </div>
               <Button type="submit" className="w-full" isLoading={submittingPayment}>
                 Pay & Submit Application

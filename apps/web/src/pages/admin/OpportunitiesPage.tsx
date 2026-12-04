@@ -28,6 +28,7 @@ const emptyForm = {
   coverImage: '',
   status: 'DRAFT',
   featured: false,
+  assistancePrice: 0, // <--- ONGERAHO IYI
 };
 
 function getComputedStatus(deadline: string | null) {
@@ -93,6 +94,7 @@ export default function OpportunitiesPage() {
         coverImage: d.coverImage || '',
         status: d.status,
         featured: d.featured,
+        assistancePrice: d.assistancePrice || 0, // <--- ONGERAHO IYI
       });
       setEditing(id);
       setShowModal(true);
@@ -236,7 +238,6 @@ export default function OpportunitiesPage() {
               
               <div>
                 <label className="block text-sm font-medium text-secondary-700 mb-1">Description</label>
-                {/* HANO: Twongeyeho KEY itandukanye kuri RichTextEditor */}
                 <RichTextEditor 
                   key={`desc-${editing || 'new'}-${showModal}`}
                   value={form.description} 
@@ -278,6 +279,20 @@ export default function OpportunitiesPage() {
                   className="w-full px-3 py-2.5 bg-secondary-50 border rounded-lg text-sm" 
                 />
                 <span className="text-xs text-secondary-500 mt-1 block">Paste the link to the specific video guide here. Leave empty if there is no video.</span>
+              </div>
+
+              {/* ASSISTANCE PRICE INPUT */}
+              <div>
+                <label className="block text-sm font-medium text-secondary-700 mb-1">Assistance Price ($)</label>
+                <input 
+                  type="number" 
+                  min="0" 
+                  value={form.assistancePrice} 
+                  onChange={(e) => setForm({ ...form, assistancePrice: Number(e.target.value) })} 
+                  className="w-full px-3 py-2.5 bg-secondary-50 border rounded-lg text-sm" 
+                  placeholder="0 for no assistance"
+                />
+                <span className="text-xs text-secondary-500 mt-1 block">Set to 0 to hide the "Apply with Assistance" button.</span>
               </div>
 
               <div>

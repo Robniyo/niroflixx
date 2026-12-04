@@ -1,12 +1,9 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Search, MapPin, GraduationCap, ArrowRight, ChevronDown } from 'lucide-react';
+import { Search, MapPin, GraduationCap, ArrowRight, ChevronDown, Briefcase, Calendar } from 'lucide-react';
 
 import FeaturedCourses from '@/features/home/FeaturedCourses';
 import FeaturedOpportunities from '@/features/home/FeaturedOpportunities';
-import PopularServices from '@/features/home/PopularServices';
-import LatestNews from '@/features/home/LatestNews';
-import FreeResources from '@/features/home/FreeResources';
 import Testimonials from '@/features/home/Testimonials';
 import Partners from '@/features/home/Partners';
 import CTASection from '@/features/home/CTASection';
@@ -32,7 +29,6 @@ export default function HomePage() {
             Explore a range of opportunities to help fund your education and achieve your dreams. Apply now and invest in your future.
           </p>
 
-          {/* Search Bar - Iyi yahinduwe kugira ngo ibe nto kuri mobile */}
           <div className="bg-white p-2 rounded-full shadow-lg border border-secondary-100 flex flex-col sm:flex-row items-center max-w-3xl mx-auto mb-6 gap-2 sm:gap-0">
             <div className="flex items-center w-full pl-4 text-secondary-400">
               <Search className="w-5 h-5 flex-shrink-0" />
@@ -49,7 +45,6 @@ export default function HomePage() {
             </Link>
           </div>
 
-          {/* Filter Pills (Tabs) - Zagenzuwe kuri mobile */}
           <div className="flex flex-wrap items-center justify-center gap-2 text-xs sm:text-sm font-medium">
             <span className="text-secondary-500 mr-2 hidden sm:inline">Popular:</span>
             <Link to="/opportunities?level=Undergraduate" className="px-3 py-1.5 bg-white border border-secondary-200 rounded-full hover:border-primary-400 hover:text-primary-600 transition-colors whitespace-nowrap">Undergraduate</Link>
@@ -91,6 +86,7 @@ export default function HomePage() {
 
         <LearningCategories />
 
+        {/* FEATURED OPPORTUNITIES - Amakarita menshi */}
         <section>
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-4 sm:mb-6 gap-2">
             <div>
@@ -106,6 +102,7 @@ export default function HomePage() {
 
         <AdBanner position="between_content" />
 
+        {/* ACADEMY - Iboneka gusa niba hari amasomo */}
         <section>
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-4 sm:mb-6 gap-2">
             <div>
@@ -119,47 +116,12 @@ export default function HomePage() {
           <FeaturedCourses />
         </section>
 
-        <section>
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-4 sm:mb-6 gap-2">
-            <h2 className="text-xl sm:text-2xl font-bold text-secondary-900">Professional Services</h2>
-            <Link to="/services" className="text-primary-600 font-medium text-sm hover:underline flex items-center gap-1">
-              View All <ArrowRight className="w-4 h-4" />
-            </Link>
-          </div>
-          <PopularServices />
-        </section>
-
-        <div className="grid md:grid-cols-2 gap-8">
-          <section>
-            <div className="flex items-center justify-between mb-4 sm:mb-6">
-              <h2 className="text-xl sm:text-2xl font-bold text-secondary-900">Latest News</h2>
-              <Link to="/news" className="text-primary-600 font-medium text-sm hover:underline">View All</Link>
-            </div>
-            <LatestNews />
-          </section>
-          <section>
-            <div className="flex items-center justify-between mb-4 sm:mb-6">
-              <h2 className="text-xl sm:text-2xl font-bold text-secondary-900">Free Resources</h2>
-              <Link to="/resources" className="text-primary-600 font-medium text-sm hover:underline">View All</Link>
-            </div>
-            <FreeResources />
-          </section>
-        </div>
-
         <Testimonials />
         <Partners />
         <CTASection />
         <Newsletter />
-              {/* MONETAG IN-PAGE PUSH AD */}
-      <div className="flex justify-center w-full py-8">
-         <script 
-           dangerouslySetInnerHTML={{ 
-             __html: `(function(s){s.dataset.zone='12178377',s.src='https://nap5k.com/tag.min.js'})([document.documentElement, document.body].filter(Boolean).pop().appendChild(document.createElement('script')))` 
-           }} 
-         />
-      </div>
 
-                {/* FAQs */}
+        {/* FAQs */}
         <section className="max-w-4xl mx-auto pt-8 border-t border-secondary-200">
           <div className="text-center mb-8">
             <h2 className="text-2xl sm:text-3xl font-bold text-secondary-900 mb-2">Frequently Asked Questions</h2>
@@ -167,16 +129,16 @@ export default function HomePage() {
           </div>
           <div className="space-y-3">
             {[
-              { q: 'What is Future Scholars?', a: 'Future Scholars is a unified education and opportunities platform. We help students and professionals find scholarships, jobs, internships, and courses, while also offering professional services like CV writing and web development.' },
-              { q: 'How do I apply for Scholarships?', a: 'Browse our Opportunities page, use the filters to find a scholarship that matches your profile, and click "Apply Now". You may need to create an account or complete your candidate profile before applying.' },
+              { q: 'What is Future Scholars?', a: 'Future Scholars is a unified education and opportunities platform. We help students and professionals find scholarships, jobs, internships, and courses.' },
+              { q: 'How do I apply for Scholarships?', a: 'Browse our Opportunities page, use the filters to find a scholarship that matches your profile, and click "Apply Now".' },
               { q: 'Who can use Future Scholars?', a: 'Anyone! Whether you are a student looking for scholarships, a professional seeking career services, or a lifelong learner looking for courses, our platform is built for you.' },
-              { q: 'Is Future Scholars free to use?', a: 'Creating an account and browsing opportunities is completely free. Some professional services (like CV writing or web development) and some courses have a fee, which is clearly stated on the service page.' },
+              { q: 'Is Future Scholars free to use?', a: 'Creating an account and browsing opportunities is completely free. Some professional services (like CV writing or web development) and some courses have a fee.' },
               { q: 'How do I create an account?', a: 'Click the "Get Started" button at the top right of the page. You can register using your email address or sign in with Google.' },
-              { q: 'How do I update my profile information?', a: 'Once logged in, go to your Dashboard and click on "My Profile" or "Settings". There you can update your personal information, academic details, and upload documents.' },
-              { q: 'How do I search for Scholarships?', a: 'Use the search bar on our Homepage or Opportunities page. You can filter by destination (Country), study level (Undergraduate, Masters), or type of opportunity.' },
+              { q: 'How do I update my profile information?', a: 'Once logged in, go to your Dashboard and click on "My Profile" or "Settings".' },
+              { q: 'How do I search for Scholarships?', a: 'Use the search bar on our Homepage or Opportunities page. You can filter by destination, study level, or type of opportunity.' },
               { q: 'Who do I contact if I need help?', a: 'You can reach us through the Contact page, email us at info@fscholars.online, or call our helpline at +250 795 064 502.' },
-              { q: 'Can I apply for multiple scholarships?', a: 'Yes, you can apply for as many scholarships as you qualify for. However, make sure to read the requirements for each opportunity carefully before applying.' },
-              { q: 'How do I know if a scholarship is legitimate?', a: 'Future Scholars verifies opportunities before publishing them. However, always be cautious. We never ask for payment to apply for a scholarship. If a scholarship asks for money, please report it to us immediately.' },
+              { q: 'Can I apply for multiple scholarships?', a: 'Yes, you can apply for as many scholarships as you qualify for. However, make sure to read the requirements for each opportunity carefully.' },
+              { q: 'How do I know if a scholarship is legitimate?', a: 'Future Scholars verifies opportunities before publishing them. However, always be cautious. We never ask for payment to apply for a scholarship.' },
             ].map((faq, index) => (
               <div key={index} className="bg-white border border-secondary-100 rounded-xl overflow-hidden shadow-sm">
                 <button 
