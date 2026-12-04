@@ -1,9 +1,7 @@
 export const navLinks = [
   { label: 'Home', href: '/' },
-  { label: 'Academy', href: '/academy' },
   { label: 'Opportunities', href: '/opportunities' },
-  { label: 'Services', href: '/services' },
-  { label: 'Resources', href: '/resources' },
+  { label: 'Academy', href: '/academy' },
   { label: 'News', href: '/news' },
   { label: 'About', href: '/about' },
   { label: 'Contact', href: '/contact' },
@@ -24,18 +22,13 @@ export const footerLinks = {
     { label: 'Scholarships', href: '/opportunities' },
     { label: 'Jobs', href: '/opportunities' },
     { label: 'Internships', href: '/opportunities' },
-  ],
-  services: [
-    { label: 'CV Writing', href: '/services' },
-    { label: 'Web Development', href: '/services' },
-    { label: 'Graphic Design', href: '/services' },
+    { label: 'Admissions', href: '/opportunities' },
   ],
 };
 
 export const socialLinks = [
-  { label: 'LinkedIn', href: 'https://linkedin.com/in/niroflixx' },
-  { label: 'GitHub', href: 'https://github.com/Robniyo' },
-  { label: 'YouTube', href: 'https://youtube.com/@niroflixx' },
-  { label: 'X', href: 'https://x.com/niroflixx' },
-  { label: 'Instagram', href: 'https://instagram.com/niroflixx' },
+  { label: 'LinkedIn', href: 'https://linkedin.com/in/robertniyonkuru' },
+  { label: 'GitHub', href: 'https://github.com/Robniyo/' },
+  { label: 'YouTube', href: 'https://www.youtube.com/@FUTURESCHOLAR_S' },
+  { label: 'Instagram', href: 'https://instagram.com/futurescholars' },
 ];
