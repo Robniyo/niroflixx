@@ -69,14 +69,14 @@ const DeadlineBadge = ({ deadline }: { deadline?: string }) => {
 /* ----------------------------- static data ----------------------------- */
 
 const QUICK_LINKS = [
-  { label: 'Undergraduate', icon: GraduationCap, q: 'undergraduate' },
-  { label: 'Masters', icon: BookOpen, q: 'masters' },
-  { label: 'PhD', icon: Microscope, q: 'phd' },
-  { label: 'Fellowships', icon: Award, q: 'fellowship' },
-  { label: 'Internships', icon: Briefcase, q: 'internship' },
-  { label: 'Jobs', icon: Building2, q: 'job' },
-  { label: 'Courses', icon: Lightbulb, q: 'course' },
-  { label: 'Competitions', icon: Trophy, q: 'competition' },
+  { label: 'Undergraduate', icon: GraduationCap, to: '/opportunities?level=Undergraduate' },
+  { label: 'Masters', icon: BookOpen, to: '/opportunities?level=Master' },
+  { label: 'PhD', icon: Microscope, to: '/opportunities?level=PhD' },
+  { label: 'Fellowships', icon: Award, to: '/opportunities?type=FELLOWSHIP' },
+  { label: 'Internships', icon: Briefcase, to: '/opportunities?type=INTERNSHIP' },
+  { label: 'Jobs', icon: Building2, to: '/opportunities?type=JOB' },
+  { label: 'Grants', icon: Lightbulb, to: '/opportunities?type=GRANT' },
+  { label: 'Competitions', icon: Trophy, to: '/opportunities?type=COMPETITION' },
 ];
 
 const POPULAR_SEARCHES = ['Fully funded', 'China', 'Rwanda', 'Masters', 'Canada', 'Internship'];
@@ -304,7 +304,7 @@ export default function HomePage() {
 
         <div className="relative max-w-4xl mx-auto text-center px-4 pt-14 pb-12 sm:pt-20 sm:pb-16">
           <span className="inline-flex items-center gap-2 bg-white border border-primary-100 text-primary-700 text-xs sm:text-sm font-semibold px-4 py-1.5 rounded-full shadow-sm mb-6">
-            <Sparkles className="w-4 h-4" /> Scholarships, jobs, internships and courses
+            <Sparkles className="w-4 h-4" /> Scholarships, admissions, jobs and internships
           </span>
 
           <h1 className="text-3xl sm:text-4xl md:text-6xl font-extrabold text-secondary-900 tracking-tight leading-[1.1] mb-5">
@@ -360,10 +360,10 @@ export default function HomePage() {
       <section className="bg-white border-b border-secondary-100">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <nav aria-label="Browse by category" className="flex gap-2 overflow-x-auto py-3 -mx-1 px-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-            {QUICK_LINKS.map(({ label, icon: Icon, q }) => (
+            {QUICK_LINKS.map(({ label, icon: Icon, to }) => (
               <Link
                 key={label}
-                to={`/opportunities?q=${encodeURIComponent(q)}`}
+                to={to}
                 className="shrink-0 inline-flex items-center gap-2 px-4 py-2 rounded-full bg-secondary-50 hover:bg-primary-50 text-sm font-semibold text-secondary-700 hover:text-primary-700 border border-transparent hover:border-primary-100 transition-colors"
               >
                 <Icon className="w-4 h-4" />
@@ -517,7 +517,7 @@ export default function HomePage() {
             {REGIONS.map((r) => (
               <Link
                 key={r.name}
-                to={`/opportunities?q=${encodeURIComponent(r.q)}`}
+                to={`/opportunities?dest=${encodeURIComponent(r.q)}`}
                 className={`group rounded-2xl border border-secondary-100 bg-gradient-to-br ${r.tint} p-5 hover:shadow-lg hover:-translate-y-0.5 transition-all`}
               >
                 <div className="text-4xl mb-3" aria-hidden>{r.flag}</div>
