@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, Component, ErrorInfo, ReactNode } from 'react';
 import { Routes, Route, useNavigate } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
 import { useAuth } from './contexts/AuthContext';
@@ -63,6 +63,35 @@ import MyRequests from '@/pages/dashboard/MyRequests';
 import ScrollToTop from './components/ui/ScrollToTop';
 import { Analytics } from './components/Analytics';
 
+class ErrorBoundary extends Component<{ children: ReactNode }, { hasError: boolean }> {
+  constructor(props: { children: ReactNode }) {
+    super(props);
+    this.state = { hasError: false };
+  }
+  static getDerivedStateFromError() {
+    return { hasError: true };
+  }
+  componentDidCatch(error: Error, errorInfo: ErrorInfo) {
+    console.error('ErrorBoundary caught:', error, errorInfo);
+  }
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="min-h-screen flex items-center justify-center bg-secondary-50 p-4">
+          <div className="text-center">
+            <h1 className="text-2xl font-bold mb-2">Something went wrong</h1>
+            <p className="text-secondary-500 mb-4">Please refresh the page or try again later.</p>
+            <button onClick={() => window.location.reload()} className="px-6 py-2 bg-primary-600 text-white rounded-lg font-semibold hover:bg-primary-700">
+              Refresh
+            </button>
+          </div>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
 function AdminRoute({ children }: { children: React.ReactNode }) {
   const { user, loading } = useAuth();
   if (loading) return <div className="flex items-center justify-center h-screen"><div className="animate-spin w-8 h-8 border-4 border-primary-600 border-t-transparent rounded-full" /></div>;
@@ -81,7 +110,6 @@ export default function App() {
 
   useEffect(() => {
     if (!isAuthenticated) return;
-
     const pendingEnroll = sessionStorage.getItem('enrollAfterLogin');
     if (pendingEnroll) {
       sessionStorage.removeItem('enrollAfterLogin');
@@ -91,7 +119,6 @@ export default function App() {
       } catch {}
       return;
     }
-
     const pendingApply = sessionStorage.getItem('applyAfterLogin');
     if (pendingApply) {
       sessionStorage.removeItem('applyAfterLogin');
@@ -116,7 +143,7 @@ export default function App() {
   }
 
   return (
-    <>
+    <ErrorBoundary>
       <ScrollToTop />
       <Analytics />
       <Toaster position="top-right" toastOptions={{ duration: 4000, style: { borderRadius: '12px', background: '#1E293B', color: '#F8FAFC', fontSize: '14px' } }} />
@@ -181,6 +208,6 @@ export default function App() {
 
         <Route path="*" element={<NotFoundPage />} />
       </Routes>
-    </>
+    </ErrorBoundary>
   );
 }
