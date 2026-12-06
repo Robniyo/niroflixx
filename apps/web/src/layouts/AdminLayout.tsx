@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Outlet, Link, useLocation, useNavigate } from 'react-router-dom';
-import { LayoutDashboard, Users, Briefcase, Settings, LogOut, Menu, X, Shield } from 'lucide-react';
+import { LayoutDashboard, Briefcase, Users, Settings, LogOut, Menu, X, Shield } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 
 export default function AdminLayout() {
