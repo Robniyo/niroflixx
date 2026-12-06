@@ -33,7 +33,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       const res = await api.get('/auth/me');
       setUser(res.data.data);
-    } catch {
+    } catch (err: any) {
+      // Ignore 401 errors (this just means the user is not logged in yet)
+      if (err.response?.status !== 401) {
+        console.error("Auth check failed", err);
+      }
       setUser(null);
     } finally {
       setLoading(false);

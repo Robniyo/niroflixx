@@ -1,7 +1,6 @@
 import { Request, Response } from 'express';
 import { prisma } from '../models/prisma';
 
-// Helper to compute status dynamically from deadline
 function getComputedStatus(deadline: Date | string | null): 'OPEN' | 'CLOSING_SOON' | 'CLOSED' {
   if (!deadline) return 'OPEN';
   const now = new Date();
@@ -15,16 +14,7 @@ function getComputedStatus(deadline: Date | string | null): 'OPEN' | 'CLOSING_SO
 export const opportunitiesController = {
   getAll: async (req: Request, res: Response) => {
     try {
-      const {
-        page = 1,
-        limit = 12,
-        type,
-        status,
-        country,
-        search,
-        educationLevel,
-        computedStatus,
-      } = req.query;
+      const { page = 1, limit = 12, type, status, country, search, educationLevel, computedStatus } = req.query;
       const skip = (Number(page) - 1) * Number(limit);
 
       const where: any = {};
@@ -32,42 +22,26 @@ export const opportunitiesController = {
       if (status) where.status = status;
       if (country) where.country = { contains: country as string, mode: 'insensitive' };
       if (educationLevel) where.educationLevel = educationLevel;
-      if (search) where.title = { contains: search as string };
+      if (search) where.title = { contains: search as string, mode: 'insensitive' };
 
-      // Fetch all matching opportunities (no limit first, because we might need to filter by computedStatus)
       let [allOpportunities, total] = await Promise.all([
-        prisma.opportunity.findMany({
-          where,
-          include: { category: true },
-          orderBy: { createdAt: 'desc' },
-        }),
+        prisma.opportunity.findMany({ where, include: { category: true }, orderBy: { createdAt: 'desc' } }),
         prisma.opportunity.count({ where }),
       ]);
 
-      // Add computed status to each
-      let data = allOpportunities.map(opp => ({
-        ...opp,
-        computedStatus: getComputedStatus(opp.deadline),
-      }));
+      let data = allOpportunities.map(opp => ({ ...opp, computedStatus: getComputedStatus(opp.deadline) }));
 
-      // If computedStatus filter is provided, apply it
       if (computedStatus) {
         data = data.filter(opp => opp.computedStatus === computedStatus);
-        total = data.length; // new total after filtering
+        total = data.length;
       }
 
-      // Apply pagination after filtering
       const paginatedData = data.slice(skip, skip + Number(limit));
 
       res.json({
         status: 'success',
         data: paginatedData,
-        pagination: {
-          page: Number(page),
-          limit: Number(limit),
-          total,
-          totalPages: Math.ceil(total / Number(limit)),
-        },
+        pagination: { page: Number(page), limit: Number(limit), total, totalPages: Math.ceil(total / Number(limit)) },
       });
     } catch (error) {
       res.status(500).json({ status: 'error', message: 'Failed to fetch opportunities', code: 500 });
@@ -76,20 +50,10 @@ export const opportunitiesController = {
 
   getById: async (req: Request, res: Response) => {
     try {
-      const opportunity = await prisma.opportunity.findUnique({
-        where: { id: req.params.id },
-        include: { category: true, tags: true },
-      });
-      if (!opportunity)
-        return res.status(404).json({ status: 'error', message: 'Opportunity not found', code: 404 });
+      const opportunity = await prisma.opportunity.findUnique({ where: { id: req.params.id }, include: { category: true, tags: true } });
+      if (!opportunity) return res.status(404).json({ status: 'error', message: 'Opportunity not found', code: 404 });
 
-      res.json({
-        status: 'success',
-        data: {
-          ...opportunity,
-          computedStatus: getComputedStatus(opportunity.deadline),
-        },
-      });
+      res.json({ status: 'success', data: { ...opportunity, computedStatus: getComputedStatus(opportunity.deadline) } });
     } catch (error) {
       res.status(500).json({ status: 'error', message: 'Failed to fetch opportunity', code: 500 });
     }
@@ -98,25 +62,18 @@ export const opportunitiesController = {
   create: async (req: Request, res: Response) => {
     try {
       const data: any = { ...req.body };
-      if (data.deadline && data.deadline !== '') {
-        data.deadline = new Date(data.deadline);
-      } else {
-        delete data.deadline;
-      }
+      if (data.deadline && data.deadline !== '') data.deadline = new Date(data.deadline);
+      else delete data.deadline;
+      
+      if (data.assistancePrice !== undefined) data.assistancePrice = Number(data.assistancePrice);
+
       const opportunity = await prisma.opportunity.create({ data });
 
-      // Notify all users
       try {
         const users = await prisma.user.findMany({ select: { id: true } });
         if (users.length > 0) {
           await prisma.notification.createMany({
-            data: users.map(u => ({
-              userId: u.id,
-              title: 'New Opportunity!',
-              message: `${req.body.title} has been posted. Apply now!`,
-              link: `/opportunities/${opportunity.id}`,
-              type: 'OPPORTUNITY',
-            })),
+            data: users.map(u => ({ userId: u.id, title: 'New Opportunity!', message: `${req.body.title} has been posted.`, link: `/opportunities/${opportunity.id}`, type: 'OPPORTUNITY' })),
           });
         }
       } catch (e) {}
@@ -131,11 +88,17 @@ export const opportunitiesController = {
   update: async (req: Request, res: Response) => {
     try {
       const data: any = { ...req.body };
-      if (data.deadline && data.deadline !== '') {
-        data.deadline = new Date(data.deadline);
-      } else {
-        delete data.deadline;
-      }
+      
+      if (data.deadline && data.deadline !== '') data.deadline = new Date(data.deadline);
+      else delete data.deadline;
+
+      // Clean data to avoid Prisma errors
+      delete data.id; delete data.createdAt; delete data.updatedAt;
+      delete data.computedStatus; delete data.category; delete data.tags;
+      delete data.applications; delete data.bookmarks; delete data.views; delete data.publishedAt;
+
+      if (data.assistancePrice !== undefined) data.assistancePrice = Number(data.assistancePrice);
+
       const opportunity = await prisma.opportunity.update({ where: { id: req.params.id }, data });
       res.json({ status: 'success', message: 'Opportunity updated', data: opportunity });
     } catch (error) {
