@@ -18,13 +18,11 @@ export default function DashboardPage() {
   useEffect(() => {
     if (!user) return;
     
-    // Fetch opportunities for dashboard
     api.get('/opportunities', { params: { status: 'PUBLISHED', limit: 6 } })
       .then(r => setOpportunities(r.data.data || []))
-      .catch(() => {})
+      .catch(() => setOpportunities([]))
       .finally(() => setFetching(false));
 
-    // Fetch saved bookmarks (optional, if API exists)
     api.get('/bookmarks').then(r => {
       setSavedIds(r.data.data?.map((b: any) => b.opportunityId) || []);
     }).catch(() => {});
@@ -48,19 +46,13 @@ export default function DashboardPage() {
     window.location.href = '/';
   };
 
-  const toggleSave = async (id: string) => {
-    // Implement save/unsave logic
-  };
-
   return (
     <div className="flex h-screen bg-secondary-50 overflow-hidden font-sans">
       
-      {/* Mobile Overlay */}
       {sidebarOpen && (
         <div className="lg:hidden fixed inset-0 z-40 bg-black/50 backdrop-blur-sm" onClick={() => setSidebarOpen(false)} />
       )}
 
-      {/* SIDEBAR (Left) */}
       <aside className={`
         fixed lg:sticky top-0 left-0 z-50 h-full w-64 bg-white border-r border-secondary-100 
         flex flex-col transition-transform duration-300 overflow-y-auto
@@ -107,10 +99,7 @@ export default function DashboardPage() {
         </div>
       </aside>
 
-      {/* MAIN CONTENT */}
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
-        
-        {/* TOP NAVBAR */}
         <header className="bg-white border-b border-secondary-100 h-16 flex items-center justify-between px-4 sm:px-6 lg:px-8 flex-shrink-0">
           <div className="flex items-center gap-4 flex-1">
             <button onClick={() => setSidebarOpen(true)} className="lg:hidden p-2 text-secondary-500 hover:bg-secondary-50 rounded-lg">
@@ -143,7 +132,6 @@ export default function DashboardPage() {
           </div>
         </header>
 
-        {/* DASHBOARD CONTENT */}
         <main className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">
           <div className="max-w-6xl mx-auto space-y-8">
             
@@ -154,7 +142,6 @@ export default function DashboardPage() {
               </div>
             </div>
 
-            {/* FEATURED OPPORTUNITIES (Grid) */}
             <div>
               <div className="flex items-center justify-between mb-4">
                 <h2 className="text-xl font-bold text-secondary-900">Featured Opportunities</h2>
@@ -165,11 +152,11 @@ export default function DashboardPage() {
 
               {fetching ? (
                 <div className="text-center py-10"><div className="animate-spin w-8 h-8 border-4 border-primary-600 border-t-transparent rounded-full mx-auto" /></div>
-              ) : opportunities.length === 0 ? (
+              ) : (opportunities?.length === 0) ? (
                 <div className="text-center py-10 bg-white rounded-2xl border border-secondary-100 text-secondary-500">No opportunities found.</div>
               ) : (
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-                  {opportunities.map((opp) => {
+                  {opportunities?.map((opp) => {
                     const isClosed = opp.computedStatus === 'CLOSED';
                     return (
                       <Link
@@ -218,7 +205,6 @@ export default function DashboardPage() {
               )}
             </div>
 
-            {/* QUICK TIPS / PROFILE (Right Side) */}
             <div className="grid lg:grid-cols-2 gap-6">
               <div className="bg-gradient-to-br from-primary-50 to-white rounded-2xl border border-primary-100 p-6">
                 <h4 className="font-bold text-primary-900 mb-3 flex items-center gap-2">
