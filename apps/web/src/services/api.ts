@@ -6,6 +6,7 @@ const api = axios.create({
   headers: {
     'Content-Type': 'application/json',
   },
+  timeout: 60000, // <--- WAIT 60 SECONDS FOR RENDER TO WAKE UP
 });
 
 export default api;
