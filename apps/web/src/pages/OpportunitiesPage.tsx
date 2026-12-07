@@ -1,26 +1,36 @@
-import { useState, useEffect } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useState, useEffect, useMemo } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import {
-  Briefcase, ArrowLeft, Calendar, MapPin, Video, MessageCircle, Wallet, ExternalLink,
-  CheckCircle, Bookmark, BookmarkCheck, Share2, GraduationCap, Building2, Clock, Tag,
-  ChevronRight, AlertCircle, ArrowRight,
+  Search, MapPin, Calendar, Briefcase, GraduationCap, Award, Trophy, BookOpen,
+  Banknote, LayoutGrid, List, X, Clock, Globe2, SlidersHorizontal, ArrowRight,
 } from 'lucide-react';
 import api from '../services/api';
-import DOMPurify from 'dompurify';
-import toast from 'react-hot-toast';
 
-/* ----------------------------- helpers ----------------------------- */
+/* ----------------------------- config ----------------------------- */
 
-type TabId = 'overview' | 'requirements' | 'benefits' | 'apply';
+const TYPES = ['SCHOLARSHIP', 'ADMISSION', 'INTERNSHIP', 'JOB', 'COMPETITION', 'GRANT', 'FELLOWSHIP'];
 
-const TABS: { id: TabId; label: string }[] = [
-  { id: 'overview', label: 'Overview' },
-  { id: 'requirements', label: 'Requirements' },
-  { id: 'benefits', label: 'Benefits' },
-  { id: 'apply', label: 'How to apply' },
+const TYPE_ICONS: Record<string, any> = {
+  SCHOLARSHIP: GraduationCap,
+  ADMISSION: BookOpen,
+  INTERNSHIP: Briefcase,
+  JOB: Briefcase,
+  COMPETITION: Trophy,
+  GRANT: Banknote,
+  FELLOWSHIP: Award,
+};
+
+const LEVELS = [
+  { value: 'Undergraduate', label: 'Undergraduate' },
+  { value: 'Master', label: 'Masters' },
+  { value: 'PhD', label: 'PhD' },
 ];
 
-const SAVED_KEY = 'fs_saved_opportunities';
+const QUICK_COUNTRIES = ['China', 'Rwanda', 'USA', 'UK', 'Canada', 'Germany'];
+
+const PAGE_SIZE = 12;
+
+/* ----------------------------- helpers ----------------------------- */
 
 const pretty = (t?: string) =>
   t ? t.replace(/_/g, ' ').toLowerCase().replace(/^\w/, (c) => c.toUpperCase()) : 'Opportunity';
@@ -32,46 +42,130 @@ const daysLeft = (deadline?: string): number | null => {
   return Math.ceil((d - Date.now()) / 86400000);
 };
 
+const isClosed = (o: any) =>
+  o.computedStatus === 'CLOSED' || (daysLeft(o.deadline) !== null && (daysLeft(o.deadline) as number) < 0);
+
 const formatDate = (d?: string) =>
-  d ? new Date(d).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' }) : 'Open';
+  d ? new Date(d).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) : 'Open';
 
-const readSaved = (): string[] => {
-  try {
-    return JSON.parse(localStorage.getItem(SAVED_KEY) || '[]');
-  } catch {
-    return [];
+function DeadlineBadge({ opp }: { opp: any }) {
+  const left = daysLeft(opp.deadline);
+  if (isClosed(opp)) {
+    return (
+      <span className="inline-flex items-center gap-1 text-xs font-semibold text-secondary-500 bg-secondary-100 px-2.5 py-1 rounded-full">
+        <Clock className="w-3.5 h-3.5" /> Closed
+      </span>
+    );
   }
-};
-
-const writeSaved = (ids: string[]) => {
-  try {
-    localStorage.setItem(SAVED_KEY, JSON.stringify(ids));
-  } catch {
-    /* storage may be blocked; ignore */
+  if (left === null) {
+    return (
+      <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full">
+        <Clock className="w-3.5 h-3.5" /> Open
+      </span>
+    );
   }
-};
+  const urgent = left <= 7;
+  return (
+    <span className={`inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-full ${urgent ? 'text-red-700 bg-red-50' : 'text-amber-700 bg-amber-50'}`}>
+      <Clock className="w-3.5 h-3.5" />
+      {left === 0 ? 'Closes today' : `${left} day${left === 1 ? '' : 's'} left`}
+    </span>
+  );
+}
 
-function Cover({ src, alt, className = '' }: { src?: string; alt: string; className?: string }) {
+function Cover({ opp, className = '' }: { opp: any; className?: string }) {
   const [failed, setFailed] = useState(false);
-  if (!src || failed) {
+  if (!opp.coverImage || failed) {
     return (
       <div className={`flex items-center justify-center bg-gradient-to-br from-primary-50 to-secondary-100 ${className}`}>
-        <GraduationCap className="w-16 h-16 text-primary-600/40" />
+        <GraduationCap className="w-10 h-10 text-primary-600/40" />
       </div>
     );
   }
-  return <img src={src} alt={alt} onError={() => setFailed(true)} className={`object-cover ${className}`} />;
+  return <img src={opp.coverImage} alt={opp.title} loading="lazy" onError={() => setFailed(true)} className={`object-cover ${className}`} />;
 }
 
-function Fact({ icon: Icon, label, value }: { icon: any; label: string; value: React.ReactNode }) {
+/* ----------------------------- cards ----------------------------- */
+
+function GridCard({ opp }: { opp: any }) {
+  const closed = isClosed(opp);
   return (
-    <div className="flex items-start gap-3">
-      <span className="w-9 h-9 rounded-xl bg-primary-50 text-primary-600 flex items-center justify-center shrink-0">
-        <Icon className="w-4 h-4" />
-      </span>
-      <div className="min-w-0">
-        <p className="text-xs text-secondary-500">{label}</p>
-        <p className="text-sm font-semibold text-secondary-900 break-words">{value}</p>
+    <Link
+      to={`/opportunities/${opp.id}`}
+      className={`group bg-white rounded-2xl border border-secondary-100 overflow-hidden hover:shadow-xl hover:-translate-y-1 transition-all duration-300 flex flex-col focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-600 ${closed ? 'opacity-80' : ''}`}
+    >
+      <div className="relative h-52 w-full overflow-hidden bg-secondary-100">
+        <Cover opp={opp} className={`w-full h-full group-hover:scale-105 transition-transform duration-500 ${closed ? 'grayscale-[40%]' : ''}`} />
+        <span className="absolute top-3 left-3 bg-white/95 backdrop-blur-sm px-3 py-1 rounded-full text-[11px] font-bold text-primary-700 shadow-sm">
+          {pretty(opp.type)}
+        </span>
+        {opp.educationLevel && (
+          <span className="absolute top-3 right-3 bg-secondary-900/80 backdrop-blur-sm px-3 py-1 rounded-full text-[11px] font-semibold text-white">
+            {opp.educationLevel}
+          </span>
+        )}
+      </div>
+      <div className="p-5 flex flex-col flex-1">
+        <h3 className="font-bold text-lg text-secondary-900 leading-snug group-hover:text-primary-600 transition-colors line-clamp-2">
+          {opp.title}
+        </h3>
+        {opp.organization && <p className="text-sm text-secondary-500 mt-1.5 line-clamp-1">{opp.organization}</p>}
+        <div className="mt-auto pt-4 flex items-center justify-between gap-2">
+          <span className="flex items-center gap-1.5 text-sm text-secondary-600 min-w-0">
+            <MapPin className="w-4 h-4 text-secondary-400 shrink-0" />
+            <span className="truncate">{opp.country || 'Global'}</span>
+          </span>
+          <DeadlineBadge opp={opp} />
+        </div>
+      </div>
+    </Link>
+  );
+}
+
+function ListCard({ opp }: { opp: any }) {
+  const closed = isClosed(opp);
+  return (
+    <Link
+      to={`/opportunities/${opp.id}`}
+      className={`group bg-white rounded-2xl border border-secondary-100 overflow-hidden hover:shadow-lg transition-all flex flex-col sm:flex-row focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-600 ${closed ? 'opacity-80' : ''}`}
+    >
+      <div className="relative sm:w-56 h-44 sm:h-auto shrink-0 overflow-hidden bg-secondary-100">
+        <Cover opp={opp} className="w-full h-full group-hover:scale-105 transition-transform duration-500" />
+      </div>
+      <div className="p-5 flex flex-col flex-1 min-w-0">
+        <div className="flex flex-wrap items-center gap-2 mb-2">
+          <span className="bg-primary-50 text-primary-700 px-3 py-1 rounded-full text-[11px] font-bold">{pretty(opp.type)}</span>
+          {opp.educationLevel && <span className="bg-secondary-100 text-secondary-600 px-3 py-1 rounded-full text-[11px] font-semibold">{opp.educationLevel}</span>}
+        </div>
+        <h3 className="font-bold text-lg text-secondary-900 leading-snug group-hover:text-primary-600 transition-colors line-clamp-2">{opp.title}</h3>
+        {opp.organization && <p className="text-sm text-secondary-500 mt-1">{opp.organization}</p>}
+        <div className="mt-auto pt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-secondary-600">
+          <span className="flex items-center gap-1.5"><MapPin className="w-4 h-4 text-secondary-400" />{opp.country || 'Global'}</span>
+          <span className="flex items-center gap-1.5"><Calendar className="w-4 h-4 text-secondary-400" />{formatDate(opp.deadline)}</span>
+          <DeadlineBadge opp={opp} />
+        </div>
+      </div>
+    </Link>
+  );
+}
+
+function Skeleton({ list }: { list: boolean }) {
+  return list ? (
+    <div className="bg-white rounded-2xl border border-secondary-100 overflow-hidden flex animate-pulse h-40">
+      <div className="w-56 bg-secondary-100 hidden sm:block" />
+      <div className="p-5 flex-1 space-y-3">
+        <div className="h-4 bg-secondary-100 rounded w-1/4" />
+        <div className="h-5 bg-secondary-100 rounded w-3/4" />
+        <div className="h-4 bg-secondary-100 rounded w-1/2" />
+      </div>
+    </div>
+  ) : (
+    <div className="bg-white rounded-2xl border border-secondary-100 overflow-hidden animate-pulse">
+      <div className="h-52 bg-secondary-100" />
+      <div className="p-5 space-y-3">
+        <div className="h-4 bg-secondary-100 rounded w-5/6" />
+        <div className="h-4 bg-secondary-100 rounded w-2/3" />
+        <div className="h-3 bg-secondary-100 rounded w-1/3 mt-6" />
       </div>
     </div>
   );
@@ -79,354 +173,335 @@ function Fact({ icon: Icon, label, value }: { icon: any; label: string; value: R
 
 /* ----------------------------- page ----------------------------- */
 
-export default function OpportunityDetailPage() {
-  const { id } = useParams();
-  const [opp, setOpp] = useState<any>(null);
+export default function OpportunitiesPage() {
+  const [searchParams, setSearchParams] = useSearchParams();
+
+  // The URL is the single source of truth for filters, so links from the
+  // home page, the back button and shared links all work.
+  const typeFilter = searchParams.get('type') || '';
+  const countryFilter = searchParams.get('dest') || '';
+  const levelFilter = searchParams.get('level') || '';
+  const search = searchParams.get('q') || '';
+
+  const [searchInput, setSearchInput] = useState(search);
+  const [destInput, setDestInput] = useState(countryFilter);
+  const [items, setItems] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState<TabId>('overview');
-  const [saved, setSaved] = useState(false);
-  const [related, setRelated] = useState<any[]>([]);
+  const [sort, setSort] = useState<'newest' | 'deadline'>('newest');
+  const [openOnly, setOpenOnly] = useState(false);
+  const [view, setView] = useState<'grid' | 'list'>('grid');
+  const [visible, setVisible] = useState(PAGE_SIZE);
+  const [showFilters, setShowFilters] = useState(false);
+
+  const update = (patch: Record<string, string>) => {
+    const next = new URLSearchParams(searchParams);
+    Object.entries(patch).forEach(([k, v]) => (v ? next.set(k, v) : next.delete(k)));
+    setSearchParams(next, { replace: true });
+  };
+
+  // keep inputs in sync when the URL changes from outside (links, back button)
+  useEffect(() => setSearchInput(search), [search]);
+  useEffect(() => setDestInput(countryFilter), [countryFilter]);
+
+  // debounce typing into the URL
+  useEffect(() => {
+    if (searchInput.trim() === search) return;
+    const t = setTimeout(() => update({ q: searchInput.trim() }), 400);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchInput]);
+  useEffect(() => {
+    if (destInput.trim() === countryFilter) return;
+    const t = setTimeout(() => update({ dest: destInput.trim() }), 400);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [destInput]);
 
   useEffect(() => {
-    if (!id) return;
-    setLoading(true);
-    setActiveTab('overview');
-    window.scrollTo({ top: 0 });
-    api
-      .get(`/opportunities/${id}`)
-      .then((r) => setOpp(r.data.data))
-      .catch(() => setOpp(null))
-      .finally(() => setLoading(false));
-  }, [id]);
-
-  useEffect(() => {
-    if (id) setSaved(readSaved().includes(String(id)));
-  }, [id]);
-
-  // more of the same type
-  useEffect(() => {
-    if (!opp?.type) return;
     let cancelled = false;
+    setLoading(true);
+    setVisible(PAGE_SIZE);
+    const params: any = { status: 'PUBLISHED', limit: 50 };
+    if (typeFilter) params.type = typeFilter;
+    if (countryFilter) params.country = countryFilter;
+    if (levelFilter) params.educationLevel = levelFilter;
+    if (search) params.search = search;
+
     api
-      .get('/opportunities', { params: { status: 'PUBLISHED', type: opp.type, limit: 5 } })
-      .then((r) => {
-        if (cancelled) return;
-        const list = (r.data.data || []).filter((o: any) => String(o.id) !== String(opp.id));
-        setRelated(list.slice(0, 3));
-      })
-      .catch(() => !cancelled && setRelated([]));
+      .get('/opportunities', { params })
+      .then((r) => !cancelled && setItems(r.data.data || []))
+      .catch(() => !cancelled && setItems([]))
+      .finally(() => !cancelled && setLoading(false));
+
     return () => {
       cancelled = true;
     };
-  }, [opp?.id, opp?.type]);
+  }, [typeFilter, countryFilter, levelFilter, search]);
 
-  if (loading) {
-    return (
-      <div className="pt-32 pb-16 text-center">
-        <div className="animate-spin w-8 h-8 border-4 border-primary-600 border-t-transparent rounded-full mx-auto" />
-      </div>
-    );
-  }
-
-  if (!opp) {
-    return (
-      <div className="pt-32 pb-16 text-center px-4">
-        <AlertCircle className="w-12 h-12 text-secondary-300 mx-auto mb-4" />
-        <h1 className="text-2xl font-bold text-secondary-900">Opportunity not found</h1>
-        <p className="text-secondary-500 mt-2">It may have been removed or the link is incorrect.</p>
-        <Link to="/opportunities" className="inline-flex items-center gap-2 mt-6 px-6 py-2.5 bg-primary-600 hover:bg-primary-700 text-white rounded-full font-semibold transition-colors">
-          <ArrowLeft className="w-4 h-4" /> Back to opportunities
-        </Link>
-      </div>
-    );
-  }
-
-  const left = daysLeft(opp.deadline);
-  const isClosed = opp.computedStatus === 'CLOSED' || (left !== null && left < 0);
-  const hasAssistance = opp.assistancePrice && opp.assistancePrice > 0;
-  const location = [opp.country, opp.city].filter(Boolean).join(', ') || 'Global';
-
-  const handleShare = () => {
-    if (navigator.share) {
-      navigator.share({ title: opp.title, url: window.location.href }).catch(() => {});
-    } else {
-      navigator.clipboard.writeText(window.location.href);
-      toast.success('Link copied to clipboard!');
+  const results = useMemo(() => {
+    let list = openOnly ? items.filter((o) => !isClosed(o)) : [...items];
+    if (sort === 'deadline') {
+      list.sort((a, b) => {
+        const ca = isClosed(a), cb = isClosed(b);
+        if (ca !== cb) return ca ? 1 : -1;
+        const da = daysLeft(a.deadline), db = daysLeft(b.deadline);
+        if (da === null && db === null) return 0;
+        if (da === null) return 1;
+        if (db === null) return -1;
+        return da - db;
+      });
+    } else if (list.some((o) => o.createdAt)) {
+      list.sort((a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime());
     }
-  };
+    return list;
+  }, [items, sort, openOnly]);
 
-  const handleSave = () => {
-    const key = String(opp.id);
-    const current = readSaved();
-    if (current.includes(key)) {
-      writeSaved(current.filter((x) => x !== key));
-      setSaved(false);
-      toast('Removed from saved');
-    } else {
-      writeSaved([...current, key]);
-      setSaved(true);
-      toast.success('Saved to your list');
-    }
-  };
+  const activeFilters = [
+    typeFilter && { key: 'type', label: pretty(typeFilter) },
+    countryFilter && { key: 'dest', label: countryFilter },
+    levelFilter && { key: 'level', label: LEVELS.find((l) => l.value === levelFilter)?.label || levelFilter },
+    search && { key: 'q', label: `"${search}"` },
+  ].filter(Boolean) as { key: string; label: string }[];
 
-  const goToApply = () => {
-    setActiveTab('apply');
-    document.getElementById('detail-tabs')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  const handleReset = () => {
+    setSearchInput('');
+    setDestInput('');
+    setSearchParams({}, { replace: true });
+    setOpenOnly(false);
   };
-
-  const countdown =
-    isClosed ? { big: 'Closed', small: 'This opportunity is no longer accepting applications', tone: 'bg-secondary-100 text-secondary-700' }
-    : left === null ? { big: 'Open', small: 'No deadline listed. Apply any time.', tone: 'bg-emerald-50 text-emerald-800' }
-    : left === 0 ? { big: 'Today', small: 'Last day to apply', tone: 'bg-red-50 text-red-800' }
-    : { big: `${left} day${left === 1 ? '' : 's'}`, small: 'left to apply', tone: left <= 7 ? 'bg-red-50 text-red-800' : 'bg-amber-50 text-amber-800' };
 
   return (
-    <div className="bg-secondary-50/40 min-h-screen pb-28 lg:pb-16">
-      {/* ============================ HERO ============================ */}
-      <section className="relative overflow-hidden bg-secondary-900">
-        {opp.coverImage && (
-          <img src={opp.coverImage} alt="" aria-hidden className="absolute inset-0 w-full h-full object-cover opacity-25 blur-2xl scale-110" />
-        )}
-        <div className="absolute inset-0 bg-gradient-to-b from-secondary-900/60 via-secondary-900/80 to-secondary-900" />
+    <div className="bg-secondary-50/40 min-h-screen pb-20">
+      {/* ============================ HEADER ============================ */}
+      <div className="relative overflow-hidden bg-gradient-to-b from-primary-50 via-white to-white border-b border-secondary-100">
+        <div aria-hidden className="pointer-events-none absolute -top-20 -right-20 w-72 h-72 rounded-full bg-primary-100/50 blur-3xl" />
+        <div aria-hidden className="pointer-events-none absolute -bottom-20 -left-20 w-72 h-72 rounded-full bg-amber-100/40 blur-3xl" />
+        <div className="relative max-w-4xl mx-auto text-center px-4 pt-12 pb-10">
+          <h1 className="text-3xl md:text-5xl font-extrabold text-secondary-900 tracking-tight mb-3">
+            Find your next <span className="text-primary-600">opportunity</span>
+          </h1>
+          <p className="text-secondary-500 max-w-2xl mx-auto text-base md:text-lg mb-7">
+            Scholarships, admissions, jobs and internships, curated for you.
+          </p>
 
-        <div className="relative max-w-6xl mx-auto px-4 sm:px-6 pt-28 pb-10">
-          <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-sm text-white/60 mb-6 flex-wrap">
-            <Link to="/opportunities" className="hover:text-white transition-colors">Opportunities</Link>
-            <ChevronRight className="w-4 h-4" />
-            <Link to={`/opportunities?type=${opp.type}`} className="hover:text-white transition-colors">{pretty(opp.type)}</Link>
-            <ChevronRight className="w-4 h-4" />
-            <span className="text-white/90 line-clamp-1 max-w-[16rem]">{opp.title}</span>
-          </nav>
-
-          <div className="grid md:grid-cols-[320px_1fr] gap-8 items-center">
-            <div className={`relative rounded-2xl overflow-hidden shadow-2xl ring-1 ring-white/10 aspect-[4/3] bg-secondary-800 ${isClosed ? 'grayscale-[40%]' : ''}`}>
-              <Cover src={opp.coverImage} alt={opp.title} className="w-full h-full" />
-            </div>
-
-            <div className="text-white">
-              <div className="flex flex-wrap gap-2 mb-4">
-                <span className="bg-white text-primary-700 px-3 py-1 rounded-full text-xs font-bold">{pretty(opp.type)}</span>
-                {opp.educationLevel && <span className="bg-white/15 backdrop-blur-sm px-3 py-1 rounded-full text-xs font-semibold">{opp.educationLevel}</span>}
-                {isClosed && <span className="bg-red-600 px-3 py-1 rounded-full text-xs font-bold">Closed</span>}
-              </div>
-
-              <h1 className="text-2xl md:text-4xl font-extrabold leading-tight tracking-tight">{opp.title}</h1>
-              {opp.organization && (
-                <p className="mt-2 text-lg text-white/75 flex items-center gap-2">
-                  <Building2 className="w-5 h-5 shrink-0" /> {opp.organization}
-                </p>
-              )}
-
-              <div className="mt-5 flex flex-wrap gap-x-6 gap-y-2 text-sm text-white/85">
-                <span className="inline-flex items-center gap-2"><MapPin className="w-4 h-4" /> {location}</span>
-                <span className="inline-flex items-center gap-2"><Calendar className="w-4 h-4" /> {opp.deadline ? `Deadline ${formatDate(opp.deadline)}` : 'No deadline'}</span>
-              </div>
-
-              <div className="mt-6 flex flex-wrap gap-3">
-                {!isClosed && (
-                  opp.officialLink ? (
-                    <a href={opp.officialLink} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 px-6 py-3 bg-primary-600 hover:bg-primary-700 text-white rounded-full font-bold shadow-lg shadow-primary-600/30 transition-colors">
-                      Apply now <ExternalLink className="w-4 h-4" />
-                    </a>
-                  ) : (
-                    <button onClick={goToApply} className="inline-flex items-center gap-2 px-6 py-3 bg-primary-600 hover:bg-primary-700 text-white rounded-full font-bold shadow-lg shadow-primary-600/30 transition-colors">
-                      How to apply <ArrowRight className="w-4 h-4" />
-                    </button>
-                  )
-                )}
-                <button onClick={handleSave} aria-pressed={saved} className="inline-flex items-center gap-2 px-5 py-3 bg-white/10 hover:bg-white/20 backdrop-blur-sm text-white rounded-full text-sm font-semibold transition-colors">
-                  {saved ? <BookmarkCheck className="w-4 h-4" /> : <Bookmark className="w-4 h-4" />}
-                  {saved ? 'Saved' : 'Save'}
-                </button>
-                <button onClick={handleShare} className="inline-flex items-center gap-2 px-5 py-3 bg-white/10 hover:bg-white/20 backdrop-blur-sm text-white rounded-full text-sm font-semibold transition-colors">
-                  <Share2 className="w-4 h-4" /> Share
-                </button>
-              </div>
-            </div>
+          <div className="bg-white p-2 rounded-3xl sm:rounded-full shadow-xl shadow-primary-600/10 border border-secondary-100 flex items-center max-w-3xl mx-auto">
+            <label className="flex items-center flex-1 pl-4 text-secondary-400">
+              <span className="sr-only">Search opportunities</span>
+              <Search className="w-5 h-5 shrink-0" />
+              <input
+                type="text"
+                placeholder="Search by title, organization, or keyword..."
+                value={searchInput}
+                onChange={(e) => setSearchInput(e.target.value)}
+                className="flex-1 bg-transparent border-none outline-none px-3 py-3 text-secondary-900 placeholder-secondary-400 text-sm sm:text-base"
+              />
+            </label>
+            {searchInput && (
+              <button onClick={() => setSearchInput('')} aria-label="Clear search" className="p-2 mr-1 rounded-full text-secondary-400 hover:text-secondary-700 hover:bg-secondary-100">
+                <X className="w-4 h-4" />
+              </button>
+            )}
           </div>
         </div>
-      </section>
-
-      {/* ============================ BODY ============================ */}
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 mt-8 grid lg:grid-cols-3 gap-8 items-start">
-        {/* ---------- main column ---------- */}
-        <div className="lg:col-span-2 space-y-8 min-w-0">
-          {isClosed && (
-            <div className="flex items-start gap-3 bg-red-50 border border-red-100 text-red-800 rounded-2xl p-4">
-              <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" />
-              <p className="text-sm">
-                This opportunity has closed. You can still read the details, or{' '}
-                <Link to="/opportunities" className="font-bold underline">browse open opportunities</Link>.
-              </p>
-            </div>
-          )}
-
-          <div id="detail-tabs" className={`bg-white rounded-3xl border border-secondary-100 shadow-sm overflow-hidden scroll-mt-24 ${isClosed ? 'opacity-95' : ''}`}>
-            <div role="tablist" className="flex overflow-x-auto border-b border-secondary-100 px-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-              {TABS.map((tab) => (
-                <button
-                  key={tab.id}
-                  role="tab"
-                  aria-selected={activeTab === tab.id}
-                  onClick={() => setActiveTab(tab.id)}
-                  className={`px-5 py-4 text-sm font-bold whitespace-nowrap transition-colors border-b-2 -mb-px ${
-                    activeTab === tab.id ? 'border-primary-600 text-primary-600' : 'border-transparent text-secondary-500 hover:text-secondary-900'
-                  }`}
-                >
-                  {tab.label}
-                </button>
-              ))}
-            </div>
-
-            <div className="p-6 md:p-8 min-h-[320px]">
-              {activeTab === 'overview' && (
-                <div className="prose prose-sm md:prose-base max-w-none text-secondary-700 leading-relaxed" dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(opp.description || '<p>No description provided.</p>') }} />
-              )}
-
-              {activeTab === 'requirements' && (
-                <div className="prose prose-sm md:prose-base max-w-none text-secondary-700" dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(opp.requirements || '<p>No specific requirements provided.</p>') }} />
-              )}
-
-              {activeTab === 'benefits' && (
-                <div className="prose prose-sm md:prose-base max-w-none text-secondary-700" dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(opp.benefits || '<p>No specific benefits provided.</p>') }} />
-              )}
-
-              {activeTab === 'apply' && (
-                <div className="space-y-6">
-                  <div className="bg-primary-50 rounded-2xl p-6 border border-primary-100">
-                    <h3 className="text-lg font-bold text-primary-900 mb-2 flex items-center gap-2">
-                      <CheckCircle className="w-5 h-5 text-primary-600" /> Ready to apply?
-                    </h3>
-                    <p className="text-sm text-primary-800 mb-6">
-                      You can apply directly on the official website, or let our team help you with your application for a better chance of success.
-                    </p>
-                    <div className="flex flex-col sm:flex-row gap-4">
-                      {opp.officialLink && !isClosed && (
-                        <a href={opp.officialLink} target="_blank" rel="noopener noreferrer" className="flex-1 px-6 py-3.5 bg-white border border-primary-200 text-primary-700 rounded-xl font-bold hover:bg-primary-100 transition-colors flex items-center justify-center gap-2">
-                          <ExternalLink className="w-5 h-5" /> Apply with official link
-                        </a>
-                      )}
-                      {hasAssistance && !isClosed && (
-                        // Hook your assistance / payment flow up here (the original button had no handler either).
-                        <button className="flex-1 px-6 py-3.5 bg-primary-600 text-white rounded-xl font-bold hover:bg-primary-700 transition-colors flex items-center justify-center gap-2 shadow-md">
-                          <Wallet className="w-5 h-5" /> Apply with assistance (${opp.assistancePrice})
-                        </button>
-                      )}
-                      {isClosed && <p className="text-sm text-primary-800">Applications are closed for this opportunity.</p>}
-                    </div>
-                  </div>
-
-                  {opp.youtubeLink && (
-                    <div className="bg-red-50 rounded-2xl p-6 border border-red-100 flex items-start gap-4">
-                      <Video className="w-8 h-8 text-red-600 shrink-0" />
-                      <div>
-                        <h4 className="text-base font-bold text-red-900">Watch how to apply</h4>
-                        <p className="text-sm text-red-700 mt-1 mb-3">See our step-by-step video guide on YouTube.</p>
-                        <a href={opp.youtubeLink} target="_blank" rel="noopener noreferrer" className="inline-flex text-sm font-bold text-red-700 hover:underline items-center gap-1">
-                          Watch video <ArrowRight className="w-4 h-4" />
-                        </a>
-                      </div>
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
-          </div>
-
-          {/* ---------- related ---------- */}
-          {related.length > 0 && (
-            <section>
-              <div className="flex items-end justify-between mb-4">
-                <h2 className="text-xl font-extrabold text-secondary-900">More {pretty(opp.type).toLowerCase()} opportunities</h2>
-                <Link to={`/opportunities?type=${opp.type}`} className="text-sm font-semibold text-primary-600 hover:underline inline-flex items-center gap-1">
-                  View all <ArrowRight className="w-4 h-4" />
-                </Link>
-              </div>
-              <div className="grid sm:grid-cols-3 gap-4">
-                {related.map((r) => (
-                  <Link key={r.id} to={`/opportunities/${r.id}`} className="group bg-white rounded-2xl border border-secondary-100 overflow-hidden hover:shadow-lg hover:-translate-y-0.5 transition-all">
-                    <div className="h-32 overflow-hidden bg-secondary-100">
-                      <Cover src={r.coverImage} alt={r.title} className="w-full h-full group-hover:scale-105 transition-transform duration-500" />
-                    </div>
-                    <div className="p-4">
-                      <h3 className="font-bold text-sm text-secondary-900 line-clamp-2 group-hover:text-primary-600 transition-colors">{r.title}</h3>
-                      <p className="text-xs text-secondary-500 mt-1.5 flex items-center gap-1"><MapPin className="w-3 h-3" />{r.country || 'Global'}</p>
-                    </div>
-                  </Link>
-                ))}
-              </div>
-            </section>
-          )}
-        </div>
-
-        {/* ---------- sidebar ---------- */}
-        <aside className="space-y-6 lg:sticky lg:top-24">
-          <div className={`rounded-2xl p-5 flex items-center gap-4 ${countdown.tone}`}>
-            <Clock className="w-8 h-8 shrink-0" />
-            <div>
-              <p className="text-2xl font-extrabold leading-none">{countdown.big}</p>
-              <p className="text-sm mt-1 opacity-80">{countdown.small}</p>
-            </div>
-          </div>
-
-          <div className="bg-white rounded-2xl border border-secondary-100 p-5 space-y-4">
-            <h2 className="font-bold text-secondary-900">Quick facts</h2>
-            <Fact icon={Tag} label="Type" value={pretty(opp.type)} />
-            {opp.organization && <Fact icon={Building2} label="Organization" value={opp.organization} />}
-            <Fact icon={MapPin} label="Location" value={location} />
-            <Fact icon={Briefcase} label="Study level" value={opp.educationLevel || 'Any level'} />
-            <Fact icon={Calendar} label="Deadline" value={opp.deadline ? formatDate(opp.deadline) : 'Open'} />
-          </div>
-
-          {!isClosed && (opp.officialLink || hasAssistance) && (
-            <div className="bg-white rounded-2xl border border-secondary-100 p-5 space-y-3">
-              <h2 className="font-bold text-secondary-900">Apply</h2>
-              {opp.officialLink && (
-                <a href={opp.officialLink} target="_blank" rel="noopener noreferrer" className="w-full px-5 py-3 bg-primary-600 hover:bg-primary-700 text-white rounded-xl font-bold flex items-center justify-center gap-2 transition-colors">
-                  <ExternalLink className="w-4 h-4" /> Official website
-                </a>
-              )}
-              {hasAssistance && (
-                <button onClick={goToApply} className="w-full px-5 py-3 bg-primary-50 hover:bg-primary-100 text-primary-700 rounded-xl font-bold flex items-center justify-center gap-2 transition-colors">
-                  <Wallet className="w-4 h-4" /> Get help applying
-                </button>
-              )}
-            </div>
-          )}
-
-          <div className="bg-secondary-900 rounded-2xl p-5 text-white">
-            <h2 className="font-bold mb-1">Join our community</h2>
-            <p className="text-secondary-400 text-sm mb-4">Get alerts on new scholarships.</p>
-            <div className="flex flex-col gap-2">
-              <a href="https://chat.whatsapp.com/IfZ4GF2gkYDCiFWrnuXFgp" target="_blank" rel="noopener noreferrer" className="flex items-center justify-center gap-2 px-4 py-2.5 bg-green-600 text-white rounded-xl text-sm font-semibold hover:bg-green-700 transition-colors">
-                <MessageCircle className="w-4 h-4" /> Join on WhatsApp
-              </a>
-              <a href="https://www.youtube.com/@FUTURESCHOLAR_S" target="_blank" rel="noopener noreferrer" className="flex items-center justify-center gap-2 px-4 py-2.5 bg-red-600 text-white rounded-xl text-sm font-semibold hover:bg-red-700 transition-colors">
-                <Video className="w-4 h-4" /> Watch on YouTube
-              </a>
-            </div>
-          </div>
-        </aside>
       </div>
 
-      {/* ============================ MOBILE APPLY BAR ============================ */}
-      {!isClosed && (
-        <div className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur border-t border-secondary-100 p-3 flex items-center gap-3">
-          <div className="min-w-0 flex-1">
-            <p className="text-xs text-secondary-500">{left === null ? 'Open' : left === 0 ? 'Closes today' : `${left} day${left === 1 ? '' : 's'} left`}</p>
-            <p className="text-sm font-bold text-secondary-900 line-clamp-1">{opp.title}</p>
+      {/* ============================ TYPE CHIPS ============================ */}
+      <div className="bg-white border-b border-secondary-100">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div role="tablist" aria-label="Opportunity type" className="flex gap-2 overflow-x-auto py-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            <button
+              role="tab"
+              aria-selected={!typeFilter}
+              onClick={() => update({ type: '' })}
+              className={`shrink-0 inline-flex items-center gap-2 px-4 py-2 rounded-full text-sm font-semibold border transition-colors ${
+                !typeFilter ? 'bg-primary-600 text-white border-primary-600 shadow-sm' : 'bg-white text-secondary-600 border-secondary-200 hover:border-primary-600 hover:text-primary-600'
+              }`}
+            >
+              <Globe2 className="w-4 h-4" /> All types
+            </button>
+            {TYPES.map((t) => {
+              const Icon = TYPE_ICONS[t] || Briefcase;
+              const active = typeFilter === t;
+              return (
+                <button
+                  key={t}
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => update({ type: active ? '' : t })}
+                  className={`shrink-0 inline-flex items-center gap-2 px-4 py-2 rounded-full text-sm font-semibold border transition-colors ${
+                    active ? 'bg-primary-600 text-white border-primary-600 shadow-sm' : 'bg-white text-secondary-600 border-secondary-200 hover:border-primary-600 hover:text-primary-600'
+                  }`}
+                >
+                  <Icon className="w-4 h-4" /> {pretty(t)}
+                </button>
+              );
+            })}
           </div>
-          {opp.officialLink ? (
-            <a href={opp.officialLink} target="_blank" rel="noopener noreferrer" className="shrink-0 inline-flex items-center gap-2 px-5 py-2.5 bg-primary-600 text-white rounded-full text-sm font-bold">
-              Apply now <ExternalLink className="w-4 h-4" />
-            </a>
-          ) : (
-            <button onClick={goToApply} className="shrink-0 inline-flex items-center gap-2 px-5 py-2.5 bg-primary-600 text-white rounded-full text-sm font-bold">
-              How to apply
+        </div>
+      </div>
+
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-6">
+        {/* ============================ TOOLBAR ============================ */}
+        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 mb-4">
+          <button
+            onClick={() => setShowFilters((s) => !s)}
+            aria-expanded={showFilters}
+            className="inline-flex items-center gap-2 self-start px-4 py-2.5 rounded-xl bg-white border border-secondary-200 text-sm font-semibold text-secondary-700 hover:border-primary-600 hover:text-primary-600 transition-colors"
+          >
+            <SlidersHorizontal className="w-4 h-4" />
+            More filters
+            {(countryFilter || levelFilter) && (
+              <span className="w-5 h-5 rounded-full bg-primary-600 text-white text-xs flex items-center justify-center">
+                {Number(!!countryFilter) + Number(!!levelFilter)}
+              </span>
+            )}
+          </button>
+
+          <div className="flex flex-wrap items-center gap-3">
+            <label className="inline-flex items-center gap-2 text-sm text-secondary-600 cursor-pointer select-none">
+              <input type="checkbox" checked={openOnly} onChange={(e) => setOpenOnly(e.target.checked)} className="w-4 h-4 rounded border-secondary-300 text-primary-600 focus:ring-primary-600" />
+              Hide closed
+            </label>
+            <select
+              value={sort}
+              onChange={(e) => setSort(e.target.value as any)}
+              aria-label="Sort by"
+              className="px-3 py-2.5 bg-white border border-secondary-200 rounded-xl text-sm font-medium text-secondary-700"
+            >
+              <option value="newest">Newest first</option>
+              <option value="deadline">Deadline soonest</option>
+            </select>
+            <div className="hidden sm:flex bg-white border border-secondary-200 rounded-xl p-1">
+              <button onClick={() => setView('grid')} aria-label="Grid view" aria-pressed={view === 'grid'} className={`p-2 rounded-lg transition-colors ${view === 'grid' ? 'bg-primary-50 text-primary-600' : 'text-secondary-400 hover:text-secondary-700'}`}>
+                <LayoutGrid className="w-4 h-4" />
+              </button>
+              <button onClick={() => setView('list')} aria-label="List view" aria-pressed={view === 'list'} className={`p-2 rounded-lg transition-colors ${view === 'list' ? 'bg-primary-50 text-primary-600' : 'text-secondary-400 hover:text-secondary-700'}`}>
+                <List className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {/* ============================ MORE FILTERS ============================ */}
+        {showFilters && (
+          <div className="bg-white rounded-2xl border border-secondary-100 p-5 mb-4 shadow-sm grid md:grid-cols-2 gap-6">
+            <div>
+              <label htmlFor="dest" className="block text-sm font-bold text-secondary-900 mb-2">Destination / country</label>
+              <div className="relative">
+                <MapPin className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-secondary-400" />
+                <input
+                  id="dest"
+                  type="text"
+                  placeholder="e.g. China, Canada, Rwanda"
+                  value={destInput}
+                  onChange={(e) => setDestInput(e.target.value)}
+                  className="w-full pl-10 pr-4 py-2.5 bg-secondary-50 border border-secondary-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary-100"
+                />
+              </div>
+              <div className="flex flex-wrap gap-2 mt-3">
+                {QUICK_COUNTRIES.map((c) => {
+                  const active = countryFilter.toLowerCase() === c.toLowerCase();
+                  return (
+                    <button
+                      key={c}
+                      onClick={() => update({ dest: active ? '' : c })}
+                      className={`px-3 py-1 rounded-full text-xs font-semibold border transition-colors ${active ? 'bg-primary-600 text-white border-primary-600' : 'bg-white text-secondary-600 border-secondary-200 hover:border-primary-600 hover:text-primary-600'}`}
+                    >
+                      {c}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+            <div>
+              <span className="block text-sm font-bold text-secondary-900 mb-2">Study level</span>
+              <div className="flex flex-wrap gap-2">
+                {LEVELS.map((l) => {
+                  const active = levelFilter === l.value;
+                  return (
+                    <button
+                      key={l.value}
+                      onClick={() => update({ level: active ? '' : l.value })}
+                      aria-pressed={active}
+                      className={`px-4 py-2 rounded-xl text-sm font-semibold border transition-colors ${active ? 'bg-primary-600 text-white border-primary-600' : 'bg-secondary-50 text-secondary-700 border-secondary-200 hover:border-primary-600'}`}
+                    >
+                      {l.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* ============================ ACTIVE FILTERS + COUNT ============================ */}
+        <div className="flex flex-wrap items-center gap-2 mb-6 min-h-[2rem]">
+          {!loading && (
+            <span className="text-sm text-secondary-500 mr-1">
+              <strong className="text-secondary-900">{results.length}</strong> {results.length === 1 ? 'opportunity' : 'opportunities'}
+            </span>
+          )}
+          {activeFilters.map((f) => (
+            <button
+              key={f.key}
+              onClick={() => {
+                if (f.key === 'q') setSearchInput('');
+                if (f.key === 'dest') setDestInput('');
+                update({ [f.key]: '' });
+              }}
+              className="inline-flex items-center gap-1.5 pl-3 pr-2 py-1 rounded-full bg-primary-50 text-primary-700 text-xs font-semibold hover:bg-primary-100 transition-colors"
+              aria-label={`Remove filter ${f.label}`}
+            >
+              {f.label} <X className="w-3.5 h-3.5" />
+            </button>
+          ))}
+          {activeFilters.length > 0 && (
+            <button onClick={handleReset} className="text-xs font-semibold text-danger hover:underline ml-1">
+              Clear all
             </button>
           )}
         </div>
-      )}
+
+        {/* ============================ RESULTS ============================ */}
+        {loading ? (
+          <div className={view === 'list' ? 'space-y-4' : 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6'}>
+            {[0, 1, 2, 3, 4, 5].map((i) => <Skeleton key={i} list={view === 'list'} />)}
+          </div>
+        ) : results.length === 0 ? (
+          <div className="text-center py-16 px-4 bg-white rounded-2xl border border-dashed border-secondary-200">
+            <Search className="w-12 h-12 text-secondary-300 mx-auto mb-4" />
+            <h3 className="text-xl font-bold text-secondary-900 mb-2">No opportunities found</h3>
+            <p className="text-secondary-500 text-sm max-w-md mx-auto">
+              Try a different keyword, remove a filter, or browse everything we have.
+            </p>
+            <button onClick={handleReset} className="inline-flex items-center gap-2 px-6 py-2.5 bg-primary-600 hover:bg-primary-700 text-white rounded-full font-semibold mt-6 transition-colors">
+              Show all opportunities <ArrowRight className="w-4 h-4" />
+            </button>
+          </div>
+        ) : (
+          <>
+            {view === 'list' ? (
+              <div className="space-y-4">
+                {results.slice(0, visible).map((o) => <ListCard key={o.id} opp={o} />)}
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                {results.slice(0, visible).map((o) => <GridCard key={o.id} opp={o} />)}
+              </div>
+            )}
+            {visible < results.length && (
+              <div className="text-center mt-10">
+                <button
+                  onClick={() => setVisible((v) => v + PAGE_SIZE)}
+                  className="px-8 py-3 rounded-full bg-white border border-secondary-200 text-secondary-700 font-semibold hover:border-primary-600 hover:text-primary-600 transition-colors"
+                >
+                  Load more ({results.length - visible} left)
+                </button>
+              </div>
+            )}
+          </>
+        )}
+      </div>
     </div>
   );
 }

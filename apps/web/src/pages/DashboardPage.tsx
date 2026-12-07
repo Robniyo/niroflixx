@@ -2,7 +2,7 @@ import { useState, useEffect, useMemo } from 'react';
 import { Link, Navigate, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import {
-  Briefcase, Settings, LogOut, ArrowRight, LayoutDashboard, Search, Bell, MapPin, Calendar,
+  Briefcase, Settings, LogOut, ArrowRight, LayoutDashboard, Search, Bell, MapPin,
   Menu, X, GraduationCap, Award, Trophy, Building2, BookOpen, Banknote, Bookmark, Clock,
   MessageCircle, Video, Compass,
 } from 'lucide-react';
@@ -21,9 +21,6 @@ const daysLeft = (deadline?: string): number | null => {
   if (Number.isNaN(d)) return null;
   return Math.ceil((d - Date.now()) / 86400000);
 };
-
-const formatDate = (d?: string) =>
-  d ? new Date(d).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) : 'Open';
 
 const greeting = () => {
   const h = new Date().getHours();
