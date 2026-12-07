@@ -35,13 +35,12 @@ const app = express();
 
 app.use(helmet());
 app.use(cors({ 
-  origin: function (origin, callback) {
-    if (!origin) return callback(null, true);
-    if (origin.includes('fscholars.online') || origin.includes('vercel.app') || origin.includes('localhost')) {
-      return callback(null, true);
-    }
-    return callback(new Error('Not allowed by CORS'));
-  },
+  origin: [
+    'https://fscholars.online',
+    'https://www.fscholars.online',
+    'https://niroflixx.vercel.app',
+    'http://localhost:5173'
+  ], 
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization', 'Cookie'],
