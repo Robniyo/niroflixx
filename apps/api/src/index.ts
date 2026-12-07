@@ -28,7 +28,7 @@ import reportsRoutes from './routes/reports';
 import statsRoutes from './routes/stats';
 import contactRoutes from './routes/contact';
 import notificationsRoutes from './routes/notifications';
-import paymentsRoutes from './routes/payments'; // <--- ONGERAHO IYI
+import paymentsRoutes from './routes/payments';
 import { sitemapController } from './controllers/sitemap';
 
 const app = express();
@@ -36,9 +36,7 @@ const app = express();
 app.use(helmet());
 app.use(cors({ 
   origin: function (origin, callback) {
-    // allow requests with no origin (like mobile apps or curl requests)
     if (!origin) return callback(null, true);
-    // allow all vercel.app domains and fscholars.online
     if (origin.includes('fscholars.online') || origin.includes('vercel.app') || origin.includes('localhost')) {
       return callback(null, true);
     }
@@ -51,25 +49,27 @@ app.use(cors({
 app.use(cookieParser());
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true }));
-// Root route to confirm the API is running
+app.use('/uploads', express.static(path.join(process.cwd(), 'storage', 'uploads')));
+
+// Root route
 app.get('/', (_req, res) => {
   res.json({ status: 'success', message: 'Future Scholars API is running' });
 });
-app.use('/uploads', express.static(path.join(process.cwd(), 'storage', 'uploads')));
 
 app.get('/api/v1/health', (_req, res) => {
   res.json({ status: 'ok', timestamp: new Date().toISOString() });
 });
 
-app.get('/api/v1/fix', async (_req, res) => {
-  try {
-    const { execSync } = require('child_process');
-    const output = execSync('npx prisma generate', { encoding: 'utf8', timeout: 120000 });
-    res.json({ status: 'success', output });
-  } catch (e: any) {
-    res.status(500).json({ status: 'error', output: e.message });
-  }
-});
+// --- KEEP ALIVE MECHANISM ---
+// This pings the server every 14 minutes so Render doesn't go to sleep
+const RENDER_EXTERNAL_URL = process.env.RENDER_EXTERNAL_URL;
+if (RENDER_EXTERNAL_URL) {
+  setInterval(() => {
+    fetch(`${RENDER_EXTERNAL_URL}/api/v1/health`)
+      .then(() => console.log('Keep-alive ping successful'))
+      .catch((err) => console.error('Keep-alive ping failed:', err.message));
+  }, 14 * 60 * 1000); // 14 minutes
+}
 
 app.use('/api/v1/auth', authRoutes);
 app.use('/api/v1/courses', coursesRoutes);
@@ -95,7 +95,7 @@ app.use('/api/v1/reports', reportsRoutes);
 app.use('/api/v1/stats', statsRoutes);
 app.use('/api/v1/contact', contactRoutes);
 app.use('/api/v1/notifications', notificationsRoutes);
-app.use('/api/v1/payments', paymentsRoutes); // <--- ONGERAHO IYI
+app.use('/api/v1/payments', paymentsRoutes);
 
 app.get('/sitemap.xml', sitemapController.get);
 
