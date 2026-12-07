@@ -330,6 +330,8 @@ model Opportunity {
   coverImage      String?
   officialLink    String?
   youtubeLink     String?  // <--- IYI IRI KUMWE NAWE
+  howToApply      String?
+  assistancePrice Int      @default(0)
   contact         String?
   featured        Boolean  @default(false)
   views           Int      @default(0)
