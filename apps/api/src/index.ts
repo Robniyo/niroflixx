@@ -40,7 +40,7 @@ app.use(cors({
     'http://localhost:5000',
     'https://fscholars.online',
     'https://www.fscholars.online',
-    'https://fscholars.online'
+    'https://niroflixx.vercel.app' // Add this just in case
   ], 
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
