@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Phone, Mail, MapPin, MessageCircle, Video, Send, CheckCircle, AlertCircle, Loader2,
   ChevronDown, ArrowRight, Clock, HeartHandshake,
 } from 'lucide-react';
 import api from '../services/api';
+import Seo from '../components/Seo';
 
 const TOPICS = [
   'General question',
@@ -48,10 +49,6 @@ export default function ContactPage() {
   const [status, setStatus] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle');
   const [error, setError] = useState('');
   const [openFaq, setOpenFaq] = useState<number | null>(0);
-
-  useEffect(() => {
-    document.title = 'Contact Us | Future Scholars';
-  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -118,6 +115,11 @@ export default function ContactPage() {
 
   return (
     <div className="bg-secondary-50/40 min-h-screen pb-20">
+      <Seo
+        title="Contact Us"
+        description="Get in touch with Future Scholars in Kigali, Rwanda. Ask about a scholarship, get help with your application, or work with us. WhatsApp, phone, email and a contact form."
+        path="/contact"
+      />
       {/* hero */}
       <section className="relative overflow-hidden bg-gradient-to-b from-primary-50 via-white to-white border-b border-secondary-100">
         <div aria-hidden className="pointer-events-none absolute -top-24 -right-24 w-80 h-80 rounded-full bg-primary-100/50 blur-3xl" />

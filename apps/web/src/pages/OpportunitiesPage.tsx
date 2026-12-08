@@ -5,6 +5,7 @@ import {
   Banknote, LayoutGrid, List, X, Clock, Globe2, SlidersHorizontal, ArrowRight,
 } from 'lucide-react';
 import api from '../services/api';
+import Seo from '../components/Seo';
 
 /* ----------------------------- config ----------------------------- */
 
@@ -272,6 +273,11 @@ export default function OpportunitiesPage() {
 
   return (
     <div className="bg-secondary-50/40 min-h-screen pb-20">
+      <Seo
+        title={typeFilter ? `${pretty(typeFilter)} Opportunities` : 'Find Scholarships, Jobs, Internships & More'}
+        description="Browse scholarships, admissions, internships, jobs, grants and fellowships from around the world. Filter by type, country and study level, then apply with confidence."
+        path="/opportunities"
+      />
       {/* ============================ HEADER ============================ */}
       <div className="relative overflow-hidden bg-gradient-to-b from-primary-50 via-white to-white border-b border-secondary-100">
         <div aria-hidden className="pointer-events-none absolute -top-20 -right-20 w-72 h-72 rounded-full bg-primary-100/50 blur-3xl" />

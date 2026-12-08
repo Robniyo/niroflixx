@@ -1,9 +1,9 @@
-import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Target, Eye, GraduationCap, FileText, Users, Video, MessageCircle, ArrowRight, Compass,
   ShieldCheck, Sparkles, HeartHandshake, Search, Send, UserPlus, Phone, Mail, MapPin, Lightbulb,
 } from 'lucide-react';
+import Seo from '../components/Seo';
 
 const WHAT_WE_DO = [
   { icon: Compass, title: 'Opportunities in one place', text: 'Scholarships, admissions, internships, jobs, grants, fellowships and competitions from around the world, gathered so you do not have to search everywhere.' },
@@ -28,12 +28,13 @@ const STEPS = [
 ];
 
 export default function AboutPage() {
-  useEffect(() => {
-    document.title = 'About Us | Future Scholars';
-  }, []);
-
   return (
     <div className="bg-secondary-50/40 min-h-screen">
+      <Seo
+        title="About Us"
+        description="Future Scholars is an education and opportunities platform based in Kigali, Rwanda. We help students and young professionals find scholarships, admissions, internships and jobs, and apply with confidence."
+        path="/about"
+      />
       {/* hero */}
       <section className="relative overflow-hidden bg-gradient-to-b from-primary-50 via-white to-white border-b border-secondary-100">
         <div aria-hidden className="pointer-events-none absolute -top-24 -left-24 w-80 h-80 rounded-full bg-primary-100/50 blur-3xl" />

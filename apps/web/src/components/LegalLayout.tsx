@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowUp, ChevronDown, FileText, ShieldCheck, Mail } from 'lucide-react';
+import Seo from './Seo';
 
 export type LegalSection = { id: string; title: string; body: ReactNode };
 
@@ -39,10 +40,6 @@ export default function LegalLayout({ kind, title, intro, updated, sections }: P
   const [showTop, setShowTop] = useState(false);
   const [tocOpen, setTocOpen] = useState(false);
   const Icon = kind === 'terms' ? FileText : ShieldCheck;
-
-  useEffect(() => {
-    document.title = `${title} | Future Scholars`;
-  }, [title]);
 
   // highlight the section the reader is currently on
   useEffect(() => {
@@ -97,6 +94,7 @@ export default function LegalLayout({ kind, title, intro, updated, sections }: P
 
   return (
     <div className="bg-secondary-50/40 min-h-screen pb-20">
+      <Seo title={title} description={intro} />
       {/* hero */}
       <section className="relative overflow-hidden bg-gradient-to-b from-primary-50 via-white to-white border-b border-secondary-100">
         <div aria-hidden className="pointer-events-none absolute -top-20 -right-20 w-72 h-72 rounded-full bg-primary-100/50 blur-3xl" />

@@ -8,6 +8,7 @@ import {
 import api from '../services/api';
 import DOMPurify from 'dompurify';
 import toast from 'react-hot-toast';
+import Seo from '../components/Seo';
 
 /* ----------------------------- helpers ----------------------------- */
 
@@ -182,6 +183,12 @@ export default function OpportunityDetailPage() {
 
   return (
     <div className="bg-secondary-50/40 min-h-screen pb-28 lg:pb-16">
+      <Seo
+        title={opp.title}
+        description={`${opp.title}${opp.organization ? ` by ${opp.organization}` : ''}. ${String(opp.description || '').replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ')}`}
+        path={`/opportunities/${opp.id}`}
+        image={opp.coverImage}
+      />
       {/* ============================ HERO ============================ */}
       <section className="relative overflow-hidden bg-secondary-900">
         {opp.coverImage && (

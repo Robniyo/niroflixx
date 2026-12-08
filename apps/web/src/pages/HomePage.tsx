@@ -6,6 +6,7 @@ import {
   Users, Building2, Microscope, Trophy, Lightbulb, MessageCircle, Mail,
 } from 'lucide-react';
 import api from '../services/api';
+import Seo from '../components/Seo';
 
 /* ----------------------------- helpers ----------------------------- */
 
@@ -296,6 +297,11 @@ export default function HomePage() {
 
   return (
     <div className="bg-secondary-50/40 min-h-screen">
+      <Seo
+        title="Future Scholars | Scholarships, Jobs & Opportunities for Students"
+        description="Find scholarships, admissions, internships, jobs, grants and fellowships worldwide, with clear guides and application support from Future Scholars in Kigali, Rwanda."
+        path="/"
+      />
       {/* ============================ HERO ============================ */}
       <section className="relative overflow-hidden bg-gradient-to-b from-primary-50 via-white to-white border-b border-secondary-100">
         {/* soft background shapes */}

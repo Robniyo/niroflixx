@@ -2,11 +2,82 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>web</title>
+
+    <!-- Title and description (what Google shows in search results) -->
+    <title>Future Scholars | Scholarships, Jobs &amp; Opportunities for Students</title>
+    <meta
+      name="description"
+      content="Future Scholars helps students and young professionals find scholarships, admissions, internships, jobs, grants and fellowships worldwide, with clear guides and application support. Based in Kigali, Rwanda."
+    />
+    <meta name="robots" content="index, follow" />
+    <link rel="canonical" href="https://fscholars.online/" />
+    <meta name="theme-color" content="#2563eb" />
+
+    <!-- Icons (your logo in the browser tab, on phones and in search) -->
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
+    <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48x48.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+
+    <!-- Link previews (WhatsApp, Facebook, LinkedIn, X) -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Future Scholars" />
+    <meta property="og:title" content="Future Scholars | Scholarships, Jobs &amp; Opportunities for Students" />
+    <meta
+      property="og:description"
+      content="Find scholarships, admissions, internships and jobs worldwide, with clear guides and application support."
+    />
+    <meta property="og:url" content="https://fscholars.online/" />
+    <meta property="og:image" content="https://fscholars.online/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Future Scholars | Scholarships, Jobs &amp; Opportunities for Students" />
+    <meta
+      name="twitter:description"
+      content="Find scholarships, admissions, internships and jobs worldwide, with clear guides and application support."
+    />
+    <meta name="twitter:image" content="https://fscholars.online/og-image.png" />
+
+    <!-- Structured data: tells Google who you are -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "Organization",
+            "@id": "https://fscholars.online/#organization",
+            "name": "Future Scholars",
+            "url": "https://fscholars.online/",
+            "logo": "https://fscholars.online/apple-touch-icon.png",
+            "email": "info@fscholars.online",
+            "telephone": "+250795064502",
+            "address": {
+              "@type": "PostalAddress",
+              "addressLocality": "Kigali",
+              "addressCountry": "RW"
+            },
+            "sameAs": ["https://www.youtube.com/@FUTURESCHOLAR_S"]
+          },
+          {
+            "@type": "WebSite",
+            "@id": "https://fscholars.online/#website",
+            "url": "https://fscholars.online/",
+            "name": "Future Scholars",
+            "publisher": { "@id": "https://fscholars.online/#organization" },
+            "potentialAction": {
+              "@type": "SearchAction",
+              "target": "https://fscholars.online/opportunities?q={search_term_string}",
+              "query-input": "required name=search_term_string"
+            }
+          }
+        ]
+      }
+    </script>
   </head>
   <body>
+    <noscript>Future Scholars needs JavaScript to run. Please enable it in your browser.</noscript>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
