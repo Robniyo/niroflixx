@@ -1,8 +1,9 @@
-import { Routes, Route } from 'react-router-dom';
+import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import PublicLayout from './layouts/PublicLayout';
 import AdminLayout from './layouts/AdminLayout';
+import ScrollToTop from './components/ScrollToTop';
 
 // Public Pages
 import HomePage from './pages/HomePage';
@@ -14,9 +15,8 @@ import PrivacyPage from './pages/PrivacyPage';
 import TermsPage from './pages/TermsPage';
 import NotFoundPage from './pages/NotFoundPage';
 
-// Auth Pages
-import LoginPage from './pages/LoginPage';
-import RegisterPage from './pages/RegisterPage';
+// Auth (sign in, sign up, forgot and reset password, all in one page)
+import AuthPage from './pages/AuthPage';
 
 // Dashboard & Admin Pages
 import DashboardPage from './pages/DashboardPage';
@@ -36,14 +36,30 @@ function AdminRoute({ children }: { children: React.ReactNode }) {
   return <>{children}</>;
 }
 
+// When a signed-in person opens the website (typing the address, a bookmark,
+// or coming back from Google sign-in), take them straight to their dashboard.
+// Clicking "Home" later inside the site still shows the home page.
+function HomeGate() {
+  const { user, loading } = useAuth();
+  const location = useLocation();
+  const justOpened = location.key === 'default';
+
+  if (justOpened && loading) {
+    return <div className="flex items-center justify-center min-h-[60vh]"><div className="animate-spin w-8 h-8 border-4 border-primary-600 border-t-transparent rounded-full" /></div>;
+  }
+  if (justOpened && user) return <Navigate to="/dashboard" replace />;
+  return <HomePage />;
+}
+
 export default function App() {
   return (
     <AuthProvider>
+      <ScrollToTop />
       <Toaster position="top-right" />
       <Routes>
         {/* Public Routes */}
         <Route element={<PublicLayout />}>
-          <Route path="/" element={<HomePage />} />
+          <Route path="/" element={<HomeGate />} />
           <Route path="/opportunities" element={<OpportunitiesPage />} />
           <Route path="/opportunities/:id" element={<OpportunityDetailPage />} />
           <Route path="/about" element={<AboutPage />} />
@@ -51,15 +67,17 @@ export default function App() {
           <Route path="/privacy" element={<PrivacyPage />} />
           <Route path="/terms" element={<TermsPage />} />
         </Route>
-        
-        {/* Auth Routes */}
-        <Route path="/login" element={<LoginPage />} />
-        <Route path="/register" element={<RegisterPage />} />
-        
+
+        {/* Auth Routes: every one of these shows the same page */}
+        <Route path="/login" element={<AuthPage />} />
+        <Route path="/register" element={<AuthPage />} />
+        <Route path="/forgot-password" element={<AuthPage />} />
+        <Route path="/reset-password" element={<AuthPage />} />
+
         {/* Normal User Dashboard */}
         <Route path="/dashboard" element={<DashboardPage />} />
         <Route path="/settings" element={<SettingsPage />} />
-        
+
         {/* Admin Routes (Sidebar Layout) */}
         <Route path="/admin" element={<AdminRoute><AdminLayout /></AdminRoute>}>
           <Route index element={<AdminDashboardPage />} />
@@ -67,7 +85,7 @@ export default function App() {
           <Route path="users" element={<AdminUsersPage />} />
           <Route path="settings" element={<AdminSettingsPage />} />
         </Route>
-        
+
         {/* 404 */}
         <Route path="*" element={<NotFoundPage />} />
       </Routes>
