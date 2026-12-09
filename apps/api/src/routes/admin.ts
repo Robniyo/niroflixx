@@ -1,17 +1,21 @@
 import { Router } from 'express';
 import { adminController } from '../controllers/admin';
+import { adminUsersController } from '../controllers/adminUsers';
 import { authenticate, authorize } from '../middlewares/auth';
 
 const router = Router();
 
-router.get('/users', authenticate, authorize('ADMIN', 'SUPER_ADMIN'), adminController.getUsers);
-router.post('/users', authenticate, authorize('SUPER_ADMIN'), adminController.createUser);
-router.patch('/users/:id/role', authenticate, authorize('SUPER_ADMIN'), adminController.updateUserRole);
-router.patch('/users/:id/status', authenticate, authorize('ADMIN', 'SUPER_ADMIN'), adminController.updateUserStatus);
+// ---- Users and roles (rules are enforced inside adminUsersController) ----
+router.get('/users', authenticate, authorize('ADMIN', 'SUPER_ADMIN'), adminUsersController.list);
+router.post('/users', authenticate, authorize('SUPER_ADMIN'), adminUsersController.create);
+router.patch('/users/:id/role', authenticate, authorize('ADMIN', 'SUPER_ADMIN'), adminUsersController.updateRole);
+router.patch('/users/:id/status', authenticate, authorize('ADMIN', 'SUPER_ADMIN'), adminUsersController.updateStatus);
+router.delete('/users/:id/permanent', authenticate, authorize('SUPER_ADMIN'), adminUsersController.deletePermanently);
+router.delete('/users/:id', authenticate, authorize('ADMIN', 'SUPER_ADMIN'), adminUsersController.remove);
+
+// ---- Everything else is unchanged ----
 router.get('/subscribers', authenticate, authorize('ADMIN', 'SUPER_ADMIN'), adminController.getSubscribers);
 router.put('/settings', authenticate, authorize('SUPER_ADMIN'), adminController.updateSetting);
-router.get('/promote', adminController.promoteSelf);
-router.delete('/users/:id', authenticate, authorize('SUPER_ADMIN'), adminController.deleteUser);
 router.get('/maintenance', adminController.getMaintenance);
 router.put('/maintenance', authenticate, authorize('SUPER_ADMIN', 'ADMIN'), adminController.toggleMaintenance);
 router.delete('/subscribers/:id', authenticate, authorize('SUPER_ADMIN', 'ADMIN'), adminController.deleteSubscriber);
@@ -23,4 +27,5 @@ router.get('/enrollments', authenticate, authorize('ADMIN', 'SUPER_ADMIN'), admi
 router.patch('/enrollments/:id/payment', authenticate, authorize('ADMIN', 'SUPER_ADMIN'), adminController.updateEnrollmentPayment);
 router.post('/send-reminders', authenticate, authorize('ADMIN', 'SUPER_ADMIN'), adminController.sendPaymentReminders);
 router.post('/send-profile-reminders', authenticate, authorize('ADMIN', 'SUPER_ADMIN'), adminController.sendProfileReminders);
+
 export default router;
