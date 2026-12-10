@@ -7,3 +7,6 @@ storage/uploads/*
 .DS_Store
 *.db
 *.db-journal
+# compiled output must never be committed
+apps/api/src/**/*.js
+apps/api/prisma/*.js
