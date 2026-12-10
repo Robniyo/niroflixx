@@ -30,6 +30,7 @@ import contactRoutes from './routes/contact';
 import notificationsRoutes from './routes/notifications';
 import paymentsRoutes from './routes/payments';
 import { sitemapController } from './controllers/sitemap';
+import shareRoutes from './routes/share';
 
 const app = express();
 
@@ -69,7 +70,7 @@ if (RENDER_EXTERNAL_URL) {
       .catch((err) => console.error('Keep-alive ping failed:', err.message));
   }, 14 * 60 * 1000); // 14 minutes
 }
-
+app.use('/share', shareRoutes);
 app.use('/api/v1/auth', authRoutes);
 app.use('/api/v1/courses', coursesRoutes);
 app.use('/api/v1/opportunities', opportunitiesRoutes);

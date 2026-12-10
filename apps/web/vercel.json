@@ -1,5 +1,16 @@
 {
   "rewrites": [
+    {
+      "source": "/opportunities/:id",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(facebookexternalhit|Facebot|WhatsApp|Twitterbot|LinkedInBot|TelegramBot|Slackbot|Discordbot|Pinterest|SkypeUriPreview).*"
+        }
+      ],
+      "destination": "https://niroflixx.onrender.com/share/opportunities/:id"
+    },
     { "source": "/api/:path*", "destination": "https://niroflixx.onrender.com/api/:path*" },
     { "source": "/sitemap.xml", "destination": "https://niroflixx.onrender.com/sitemap.xml" },
     { "source": "/(.*)", "destination": "/index.html" }
