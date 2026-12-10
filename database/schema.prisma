@@ -652,6 +652,8 @@ model ContactMessage {
   subject   String
   message   String
   replied   Boolean  @default(false)
+  isRead    Boolean  @default(false)
+  phone     String?
   createdAt DateTime @default(now())
   @@map("contact_messages")
 }
