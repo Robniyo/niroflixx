@@ -1,0 +1,10 @@
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+var express_1 = require("express");
+var categories_1 = require("../controllers/categories");
+var auth_1 = require("../middlewares/auth");
+var router = (0, express_1.Router)();
+router.get('/', categories_1.categoriesController.getAll);
+router.post('/', auth_1.authenticate, (0, auth_1.authorize)('ADMIN', 'SUPER_ADMIN'), categories_1.categoriesController.create);
+router.delete('/:id', auth_1.authenticate, (0, auth_1.authorize)('ADMIN', 'SUPER_ADMIN'), categories_1.categoriesController.delete);
+exports.default = router;

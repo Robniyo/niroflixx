@@ -24,6 +24,7 @@ import SettingsPage from './pages/SettingsPage';
 import AdminDashboardPage from './pages/AdminDashboardPage';
 import AdminOpportunitiesPage from './pages/AdminOpportunitiesPage';
 import AdminUsersPage from './pages/AdminUsersPage';
+import AdminMessagesPage from './pages/AdminMessagesPage';
 import AdminSettingsPage from './pages/AdminSettingsPage';
 
 function AdminRoute({ children }: { children: React.ReactNode }) {
@@ -82,6 +83,7 @@ export default function App() {
         <Route path="/admin" element={<AdminRoute><AdminLayout /></AdminRoute>}>
           <Route index element={<AdminDashboardPage />} />
           <Route path="opportunities" element={<AdminOpportunitiesPage />} />
+          <Route path="messages" element={<AdminMessagesPage />} />
           <Route path="users" element={<AdminUsersPage />} />
           <Route path="settings" element={<AdminSettingsPage />} />
         </Route>

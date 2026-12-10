@@ -1,0 +1,13 @@
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+var express_1 = require("express");
+var testimonials_1 = require("../controllers/testimonials");
+var auth_1 = require("../middlewares/auth");
+var router = (0, express_1.Router)();
+router.get('/published', testimonials_1.testimonialsController.getPublished);
+router.get('/:id', auth_1.authenticate, (0, auth_1.authorize)('ADMIN', 'SUPER_ADMIN', 'CONTENT_MANAGER'), testimonials_1.testimonialsController.getById);
+router.get('/', auth_1.authenticate, (0, auth_1.authorize)('ADMIN', 'SUPER_ADMIN', 'CONTENT_MANAGER'), testimonials_1.testimonialsController.getAll);
+router.post('/', auth_1.authenticate, (0, auth_1.authorize)('ADMIN', 'SUPER_ADMIN', 'CONTENT_MANAGER'), testimonials_1.testimonialsController.create);
+router.put('/:id', auth_1.authenticate, (0, auth_1.authorize)('ADMIN', 'SUPER_ADMIN', 'CONTENT_MANAGER'), testimonials_1.testimonialsController.update);
+router.delete('/:id', auth_1.authenticate, (0, auth_1.authorize)('ADMIN', 'SUPER_ADMIN'), testimonials_1.testimonialsController.delete);
+exports.default = router;

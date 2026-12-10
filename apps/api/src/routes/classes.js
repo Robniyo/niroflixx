@@ -1,0 +1,14 @@
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+var express_1 = require("express");
+var classes_1 = require("../controllers/classes");
+var auth_1 = require("../middlewares/auth");
+var router = (0, express_1.Router)();
+router.get('/courses', auth_1.authenticate, (0, auth_1.authorize)('ADMIN', 'SUPER_ADMIN', 'CONTENT_MANAGER'), classes_1.classesController.getCourses);
+router.get('/trainers', auth_1.authenticate, (0, auth_1.authorize)('ADMIN', 'SUPER_ADMIN', 'CONTENT_MANAGER'), classes_1.classesController.getTrainers);
+router.get('/', classes_1.classesController.getAll);
+router.get('/:id', auth_1.authenticate, (0, auth_1.authorize)('ADMIN', 'SUPER_ADMIN', 'CONTENT_MANAGER'), classes_1.classesController.getById);
+router.post('/', auth_1.authenticate, (0, auth_1.authorize)('ADMIN', 'SUPER_ADMIN', 'CONTENT_MANAGER'), classes_1.classesController.create);
+router.put('/:id', auth_1.authenticate, (0, auth_1.authorize)('ADMIN', 'SUPER_ADMIN', 'CONTENT_MANAGER'), classes_1.classesController.update);
+router.delete('/:id', auth_1.authenticate, (0, auth_1.authorize)('ADMIN', 'SUPER_ADMIN'), classes_1.classesController.delete);
+exports.default = router;

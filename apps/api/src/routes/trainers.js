@@ -1,0 +1,11 @@
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+var express_1 = require("express");
+var trainers_1 = require("../controllers/trainers");
+var auth_1 = require("../middlewares/auth");
+var router = (0, express_1.Router)();
+router.get('/', auth_1.authenticate, (0, auth_1.authorize)('ADMIN', 'SUPER_ADMIN', 'CONTENT_MANAGER'), trainers_1.trainersController.getAll);
+router.post('/', auth_1.authenticate, (0, auth_1.authorize)('ADMIN', 'SUPER_ADMIN'), trainers_1.trainersController.create);
+router.put('/:id', auth_1.authenticate, (0, auth_1.authorize)('ADMIN', 'SUPER_ADMIN'), trainers_1.trainersController.update);
+router.delete('/:id', auth_1.authenticate, (0, auth_1.authorize)('ADMIN', 'SUPER_ADMIN'), trainers_1.trainersController.delete);
+exports.default = router;

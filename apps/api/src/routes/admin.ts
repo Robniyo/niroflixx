@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { adminController } from '../controllers/admin';
 import { adminUsersController } from '../controllers/adminUsers';
+import { adminMessagesController } from '../controllers/adminMessages';
 import { authenticate, authorize } from '../middlewares/auth';
 
 const router = Router();
@@ -19,7 +20,12 @@ router.put('/settings', authenticate, authorize('SUPER_ADMIN'), adminController.
 router.get('/maintenance', adminController.getMaintenance);
 router.put('/maintenance', authenticate, authorize('SUPER_ADMIN', 'ADMIN'), adminController.toggleMaintenance);
 router.delete('/subscribers/:id', authenticate, authorize('SUPER_ADMIN', 'ADMIN'), adminController.deleteSubscriber);
-router.delete('/messages/:id', authenticate, authorize('SUPER_ADMIN', 'ADMIN'), adminController.deleteMessage);
+// ---- Contact messages (Admins and Super Admin only: they contain personal details) ----
+router.get('/messages', authenticate, authorize('ADMIN', 'SUPER_ADMIN'), adminMessagesController.list);
+router.get('/messages/unread-count', authenticate, authorize('ADMIN', 'SUPER_ADMIN'), adminMessagesController.unreadCount);
+router.patch('/messages/read-all', authenticate, authorize('ADMIN', 'SUPER_ADMIN'), adminMessagesController.markAllRead);
+router.patch('/messages/:id', authenticate, authorize('ADMIN', 'SUPER_ADMIN'), adminMessagesController.update);
+router.delete('/messages/:id', authenticate, authorize('ADMIN', 'SUPER_ADMIN'), adminMessagesController.remove);
 router.get('/export', authenticate, authorize('SUPER_ADMIN'), adminController.exportData);
 router.get('/service-requests', authenticate, authorize('ADMIN', 'SUPER_ADMIN'), adminController.getServiceRequests);
 router.get('/settings/:key', adminController.getSetting);
