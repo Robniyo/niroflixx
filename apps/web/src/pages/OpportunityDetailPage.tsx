@@ -300,6 +300,15 @@ export default function OpportunityDetailPage() {
 
               {activeTab === 'apply' && (
                 <div className="space-y-6">
+                  {String(opp.howToApply || '').replace(/<[^>]*>/g, '').trim() && (
+                    <div>
+                      <h3 className="text-lg font-bold text-secondary-900 mb-3">Step-by-step guide</h3>
+                      <div
+                        className="prose prose-sm md:prose-base max-w-none text-secondary-700 leading-relaxed"
+                        dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(opp.howToApply) }}
+                      />
+                    </div>
+                  )}
                   <div className="bg-primary-50 rounded-2xl p-6 border border-primary-100">
                     <h3 className="text-lg font-bold text-primary-900 mb-2 flex items-center gap-2">
                       <CheckCircle className="w-5 h-5 text-primary-600" /> Ready to apply?
