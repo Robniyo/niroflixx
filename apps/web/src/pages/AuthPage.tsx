@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   Mail, Lock, Eye, EyeOff, User, ArrowLeft, Loader2, AlertCircle, CheckCircle,
@@ -6,6 +6,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import api from '../services/api';
+import Turnstile, { type TurnstileHandle } from '../components/Turnstile';
 import toast from 'react-hot-toast';
 
 /* ----------------------------- helpers ----------------------------- */
@@ -48,6 +49,9 @@ const GOOGLE_ERRORS: Record<string, string> = {
   google_failed: 'Google sign-in did not work. Please try again.',
   invalid_token: 'Google could not confirm your account. Please try again.',
 };
+
+// the public key for the human check; when it is empty the check is simply not shown
+const TURNSTILE_SITE_KEY = (import.meta.env.VITE_TURNSTILE_SITE_KEY as string | undefined) || '';
 
 const inputCls =
   'w-full pl-11 pr-4 py-3 bg-white border border-secondary-200 rounded-xl text-sm text-secondary-900 placeholder-secondary-400 focus:outline-none focus:ring-2 focus:ring-primary-100 focus:border-primary-600 transition-colors';
@@ -100,6 +104,10 @@ export default function AuthPage() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [sentTo, setSentTo] = useState('');
+  const [humanToken, setHumanToken] = useState('');
+  const [humanProblem, setHumanProblem] = useState('');
+  const humanRef = useRef<TurnstileHandle>(null);
+  const needsHuman = !!TURNSTILE_SITE_KEY && (mode === 'signin' || mode === 'signup' || mode === 'forgot');
 
   const switchMode = (to: string) => {
     setError('');
@@ -142,11 +150,12 @@ export default function AuthPage() {
       if (password.length < 8) return setError('Your password must be at least 8 characters long.');
       if (password !== confirm) return setError('The two passwords do not match.');
     }
+    if (needsHuman && !humanToken) return setError(humanProblem || 'Please tick the box to confirm you are human.');
 
     setSubmitting(true);
     try {
       if (mode === 'signin') {
-        await login(email.trim(), password);
+        await login(email.trim(), password, humanToken);
         toast.success('Welcome back!');
       } else if (mode === 'signup') {
         await register({
@@ -155,10 +164,11 @@ export default function AuthPage() {
           username: makeUsername(email.trim()),
           email: email.trim(),
           password,
+          turnstileToken: humanToken,
         });
         toast.success('Your account is ready!');
       } else if (mode === 'forgot') {
-        await api.post('/auth/forgot-password', { email: email.trim() });
+        await api.post('/auth/forgot-password', { email: email.trim(), turnstileToken: humanToken });
         setSentTo(email.trim());
       } else {
         await api.post('/auth/reset-password', { token: resetToken, password });
@@ -167,6 +177,7 @@ export default function AuthPage() {
       }
     } catch (err: any) {
       console.error('Auth request failed', err?.response?.status, err?.response?.data);
+      humanRef.current?.reset();
       setError(
         errorText(
           err,
@@ -358,9 +369,16 @@ export default function AuthPage() {
                   </label>
                 )}
 
+                {needsHuman && (
+                  <div>
+                    <Turnstile key={mode} ref={humanRef} siteKey={TURNSTILE_SITE_KEY} onToken={setHumanToken} onProblem={setHumanProblem} />
+                    {humanProblem && !humanToken && <p className="text-xs text-red-600 mt-1.5">{humanProblem}</p>}
+                  </div>
+                )}
+
                 <button
                   type="submit"
-                  disabled={submitting}
+                  disabled={submitting || (needsHuman && !humanToken)}
                   className="w-full inline-flex items-center justify-center gap-2 py-3.5 bg-primary-600 hover:bg-primary-700 text-white rounded-xl font-bold shadow-sm transition-colors disabled:opacity-60"
                 >
                   {submitting && <Loader2 className="w-5 h-5 animate-spin" />}
